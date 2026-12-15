@@ -6,11 +6,13 @@ import {toolError} from './errors.mjs';
 import {usdText,pctText} from '../core/checks/math.mjs';
 export const checkToolOn=(env=process.env)=>env.YEET_COINGECKO_CHECKS==='on';
 export const CHECK_TOOL='yeet_check';
-export const CHECK_URI='ui://yeet/check-v1.html';
+export const CHECK_URI='ui://yeet/check-v2.html';
+/** Where the card was before. A ChatGPT that has not been refreshed still asks there, and gets the same card. */
+export const CHECK_URI_BEFORE='ui://yeet/check-v1.html';
 /** Card-only `_meta` key: on a quote the check the basket card draws; on yeet_check the token addresses, which the model never
  * gets to copy out: {mints} for a list, {address, real, copies} for one token. */
 export const CHECK_META_KEY='yeet/check';
-const CARD=new URL('../vendor/yeet-win/widget/check-v1.html',import.meta.url);
+const CARD=new URL('../vendor/yeet-win/widget/check-v2.html',import.meta.url);
 const time=iso=>typeof iso==='string'?`${iso.slice(11,16)} UTC`:'an unknown time';
 const VERDICT={high:'HIGH RISK',caution:'look closer',clear:'no red flag in these checks',unknown:'not enough data for a verdict'};
 /** Added to the server instructions while the tool is on: which questions are Yeet Check's and not another tool's. */
@@ -84,7 +86,7 @@ function outputSchema(z){
 }
 export function registerCheckTool(server,{z,callCore,granted,hasScope,scope='yeet:read',cardMeta={}}){
  const card=existsSync(CARD)?readFileSync(CARD,'utf8'):null;
- if(card)server.registerResource('yeet-check-card',CHECK_URI,{mimeType:'text/html;profile=mcp-app',title:'Yeet Check',description:'One verdict on a Solana token: real or a copy, what a sale gets back, who controls and holds it. Or the trending pools.'},async()=>({contents:[{uri:CHECK_URI,mimeType:'text/html;profile=mcp-app',text:card,
+ if(card)for(const [id,uri] of [['yeet-check-card',CHECK_URI],['yeet-check-card-before',CHECK_URI_BEFORE]])server.registerResource(id,uri,{mimeType:'text/html;profile=mcp-app',title:'Yeet Check',description:'One verdict on a Solana token: real or a copy, what a sale gets back, who controls and holds it. Or the trending pools.'},async()=>({contents:[{uri,mimeType:'text/html;profile=mcp-app',text:card,
   _meta:{ui:{prefersBorder:false,csp:{connectDomains:[],resourceDomains:[]}},'openai/ui':{availableDisplayModes:['inline']},'openai/widgetDescription':'Yeet Check’s verdict on a Solana token, with every finding behind it. The card shows the numbers; do not repeat them.','openai/widgetPrefersBorder':false,'openai/widgetCSP':{connect_domains:[],resource_domains:[],redirect_domains:['https://www.coingecko.com']}}}]}));
  const output=outputSchema(z);
  server.registerTool(CHECK_TOOL,{title:'Yeet Check',

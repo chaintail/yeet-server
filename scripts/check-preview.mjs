@@ -16,7 +16,7 @@ if(!process.env.COINGECKO_API_KEY)throw Error('COINGECKO_API_KEY is not set');
 const PORT=Number(process.env.PREVIEW_PORT||38995),HOST=`127.0.0.1:${PORT}`;
 const checks=createChecks({entries:()=>tradable(),client:createCoinGecko({log:e=>console.log(JSON.stringify(e))})});
 checks.ready();
-const card=readFileSync(new URL('../connector/vendor/yeet-win/widget/check-v1.html',import.meta.url),'utf8');
+const card=readFileSync(new URL('../connector/vendor/yeet-win/widget/check-v2.html',import.meta.url),'utf8');
 const json=v=>JSON.stringify(v).replaceAll('<','\\u003c');
 const answer=async a=>{const {view,addresses}=splitMints(await checks.lookup(a));return {structuredContent:view,_meta:addresses?{[CHECK_META_KEY]:addresses}:{}}};
 const argsOf=q=>q.trim()?{query:q.trim()}:{trending:true};

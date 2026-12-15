@@ -36,6 +36,15 @@ test('on: every other tool is listed unchanged; the check is the card’s, the m
   assert.deepEqual(y.content.slice(0,-1),x.content);assert.match(y.content.at(-1).text,/^CoinGecko check, read at 09:55 UTC.*WIF: no red flag/);assert.match(y.content.at(-1).text,/do not hold the trade back/);
  }finally{await off.close();await on.close()}
 });
+test('the card: the tool names the new address, and the address before it serves the same card',async()=>{
+ const c=await connect(async()=>({}),ON);
+ try{
+  const t=(await c.client.listTools()).tools.find(t=>t.name==='yeet_check'),read=async uri=>(await c.client.readResource({uri})).contents[0];
+  assert.equal(t._meta['openai/outputTemplate'],'ui://yeet/check-v2.html');assert.equal(t._meta.ui.resourceUri,'ui://yeet/check-v2.html');
+  const now=await read('ui://yeet/check-v2.html'),before=await read('ui://yeet/check-v1.html');
+  assert.match(now.text,/See all checks/);assert.equal(before.uri,'ui://yeet/check-v1.html');assert.deepEqual({...before,uri:now.uri},now);
+ }finally{await c.close()}
+});
 test('a malformed or missing check never costs the quote',async()=>{
  for(const card_check of [{},{coins:[{}],as_of:'x'},{coins:'no'},{status:'pending',as_of:null,coins:[]}]){
   const c=await connect(async()=>({...quote,card_check}),ON);
