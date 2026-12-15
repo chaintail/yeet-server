@@ -1,6 +1,6 @@
 // The check card on its own, outside ChatGPT, with live CoinGecko data: the same look-up and the same template that
 // yeet_check serves. Read only, this computer only. It knows no account and no trade.
-//   COINGECKO_API_KEY=... node scripts/check-preview.mjs     then http://127.0.0.1:38890/
+//   COINGECKO_API_KEY=... node scripts/check-preview.mjs     then http://127.0.0.1:38995/
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {createChecks} from '../connector/core/checks/checks.mjs';
@@ -8,7 +8,7 @@ import {createCoinGecko} from '../connector/core/checks/coingecko.mjs';
 import {tradable} from '../connector/core/coins.mjs';
 import {splitMints,CHECK_META_KEY} from '../connector/mcp/check-tool.mjs';
 if(!process.env.COINGECKO_API_KEY)throw Error('COINGECKO_API_KEY is not set');
-const PORT=Number(process.env.PREVIEW_PORT||38890),HOST=`127.0.0.1:${PORT}`;
+const PORT=Number(process.env.PREVIEW_PORT||38995),HOST=`127.0.0.1:${PORT}`;
 const checks=createChecks({entries:()=>tradable(),client:createCoinGecko({log:e=>console.log(JSON.stringify(e))})});
 const card=readFileSync(new URL('../connector/vendor/yeet-win/widget/check-v1.html',import.meta.url),'utf8');
 const json=v=>JSON.stringify(v).replaceAll('<','\\u003c');

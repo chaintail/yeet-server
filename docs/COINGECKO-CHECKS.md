@@ -11,10 +11,14 @@ It informs. Nothing on a trade path reads it, waits for it or is refused by it:
   `mcp/scripts/check-test.mjs`).
 - Off (the default) the tool is not listed and every answer is what it was.
 
+Agents on `mcp.yeet.win` get the same: `agent_quote` carries `coingecko_check`, and `agent_check` looks up a token, the
+trending pools, or one of the agent's own quotes whose check was `pending`. It is plain JSON with the time and the attribution, and
+lists carry full token addresses so that an agent can tell copies apart.
+
 ## What was built from 1 December 2026
 
 Everything on the branch `feat/coingecko-checks`, on 15 December 2026: `connector/core/checks/`,
-`connector/mcp/check-tool.mjs`, their wiring and tests here; `packages/widget/src/check-panel.*` and `check-card.*` in
+`connector/mcp/check-tool.mjs`, `agent_check` in `connector/mcp/agent.mjs`, their wiring and tests here; `packages/widget/src/check-panel.*` and `check-card.*` in
 yeet-win. YEET itself (the trading, the wallet, the cards, the route through NEAR Intents) was built in November 2026.
 
 ## How the CoinGecko API is used
@@ -88,4 +92,4 @@ npm ci --prefix connector
 node --env-file=.env scripts/check-preview.mjs
 ```
 
-Then open http://127.0.0.1:38890/. It serves the `yeet_check` card with live data. Tests: `cd connector && node --test core/checks/checks.test.mjs mcp/scripts/check-test.mjs`.
+Then open http://127.0.0.1:38995/. It serves the `yeet_check` card with live data. Tests: `cd connector && node --test core/checks/checks.test.mjs mcp/scripts/check-test.mjs`.

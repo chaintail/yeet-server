@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cashPools,quoteGapPct,ageDays,assess,worst,WSOL} from './math.mjs';
 import {createCoinGecko,checksOn} from './coingecko.mjs';
-import {createChecks,withCheck} from './checks.mjs';
+import {createChecks,withCheck,withAgentCheck,agentView} from './checks.mjs';
 import {tradable} from '../coins.mjs';
 const fx=n=>JSON.parse(readFileSync(new URL(`fixtures/${n}.json`,import.meta.url),'utf8'));
 const WIF='EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',AT=Date.parse('2026-12-15T09:55:00Z');
@@ -84,4 +84,13 @@ test('the client: key in the header only, one request per path, a cap a minute, 
  ok=true;await c.trending();await c.search('x');assert.equal(await c.search('y'),null,'over the cap');
  assert.doesNotMatch(JSON.stringify(logs),/test-key|EKpQ/);
  assert.equal(checksOn({YEET_COINGECKO_CHECKS:'on'}),false);assert.equal(checksOn({COINGECKO_API_KEY:'k'}),false);assert.equal(checksOn({YEET_COINGECKO_CHECKS:'on',COINGECKO_API_KEY:'k'}),true);
+});
+test('an agent gets the same check on its quote, and the full addresses in a list',async()=>{
+ const quote={quote_id:'p_abcdefghij0123456789',revision:1,side:'buy',legs:proposal().legs},remember=new Map(),run=(svc,on=true)=>withAgentCheck({on:()=>on,checks:()=>svc,remember})('acct',['$wif'],async()=>quote);
+ assert.deepEqual(await run(null,false),quote,'off: the quote as it was');
+ const v=await run(checks()),{coingecko_check:c,...rest}=v;assert.deepEqual(rest,quote);assert.equal(c.coins[0].symbol,'WIF');assert.match(c.attribution,/CoinGecko/);
+ assert.deepEqual(remember.get('acct:p_abcdefghij0123456789').legs,quote.legs);
+ const slow=await run({warm(){},forProposal:()=>new Promise(()=>{})});assert.match(slow.coingecko_check.next,/agent_check/);
+ await assert.rejects(withAgentCheck({on:()=>true,checks:()=>checks()})('acct','not a list',async()=>{throw Error('LIMIT_EXCEEDED')}),/LIMIT_EXCEEDED/);
+ const t=agentView(await checks().lookup({trending:true}));assert.ok(t.rows.every(r=>r.address.length>=32&&!('mint' in r)));assert.match(t.attribution,/CoinGecko/);
 });

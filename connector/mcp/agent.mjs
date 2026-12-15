@@ -60,6 +60,11 @@ const TOOLS={
  agent_positions:['Agent positions','Your USDC, the coins you hold with their USD value, your recent trades and what is left of today\'s limit.',{account:ACCOUNT},a=>a.account===undefined?['/agent/positions']:['/agent/positions',{account:a.account}],'yeet:read',true],
  agent_return_budget:['Return budget','The unsigned transfer of your balance (one token per call, USDC first) back to the person\'s YEET ledger account, the only receiver it can name. Sign it and submit it with agent_submit_signature. Not possible with account "owner" (trades only).',{account:ACCOUNT},a=>['/agent/return',a.account===undefined?{}:{account:a.account}],'yeet:write',false],
 };
+/** The CoinGecko check for agents (docs/COINGECKO-CHECKS.md), registered only with YEET_COINGECKO_CHECKS=on. Read only. */
+const CHECK_TOOLS={
+ agent_check:['Check a Solana token','CoinGecko\'s onchain data on one Solana token, the trending Solana pools, or one of your quotes: liquidity, pool age, volume, trades, top holders, and the flags they raise; for a quote also its price against CoinGecko\'s. Read only, no advice, and never a promise that a token is safe. Look before you yeet. When you show the data, show its time and attribution.',
+  {query:z.string().min(1).max(64).optional().describe('Symbol, name or Solana address of any token. Several tokens can share a name: the answer is then a list with addresses.'),trending:z.boolean().optional().describe('true: the trending Solana pools.'),quote_id:z.string().regex(/^p_[a-z0-9]{20}$/).optional().describe('One of your quotes whose coingecko_check was pending.')},a=>['/agent/check',a],'yeet:read',true],
+};
 export const AGENT_TOOL_NAMES=Object.freeze(Object.keys(TOOLS));
 
 const result=data=>({structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]});
@@ -70,9 +75,9 @@ const refusal=e=>{
 };
 
 /** token: the introspection answer (its `scope` string); callCore(path, body) -> JSON or throws the core's refusal body. */
-export function createAgentMcpServer({token,callCore}){
+export function createAgentMcpServer({token,callCore,env=process.env}){
  const server=new McpServer({name:'yeet-agent',version:'0.1.0'},{instructions:'YEET for agents. Call agent_how_it_works first. Every result is JSON; refusals carry error, message and retryable.'});
- for(const [name,[title,description,shape,route,scope,readOnly]] of Object.entries(TOOLS)){
+ for(const [name,[title,description,shape,route,scope,readOnly]] of Object.entries(env.YEET_COINGECKO_CHECKS==='on'?{...TOOLS,...CHECK_TOOLS}:TOOLS)){
   server.registerTool(name,{title,description,inputSchema:shape,annotations:{readOnlyHint:readOnly,openWorldHint:false,destructiveHint:false}},async(args)=>{
    if(!hasScope(typeof token.scope==='string'?token.scope.split(' '):[],scope))return refusal({error:'REAUTH_REQUIRED',message:'This connection lacks the permission for this tool. Connect YEET again and approve it.',retryable:false});
    if(!route)return result({text:HOW_IT_WORKS});

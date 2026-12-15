@@ -144,3 +144,20 @@ export function withCheck({on,checks,symbolsOf=a=>(a?.legs??[]).map(l=>l.symbol)
   }catch{return out}
  };
 }
+
+export const ATTRIBUTION='Data powered by CoinGecko (https://www.coingecko.com)';
+/** The same check on an agent's quote (core/agent/), as plain JSON in the field `coingecko_check`. The quote never waits for
+ * it: `pending` means ask agent_check with the quote_id. */
+export function withAgentCheck(options){
+ return async(subject,coins,run)=>{
+  const symbols=(Array.isArray(coins)?coins:[]).filter(c=>typeof c==='string').map(c=>c.trim().replace(/^\$/,'').toUpperCase());
+  const out=await withCheck(options)(async()=>{const q=await run();return {...q,proposal_id:q.quote_id,direction:q.side==='sell'?'skeet':'yeet'}})(null,{accountId:subject},{legs:symbols.map(symbol=>({symbol}))},null);
+  const {card_check:check,proposal_id:_p,direction:_d,...quote}=out;
+  return check?{...quote,coingecko_check:{...check,attribution:ATTRIBUTION,...(check.status==='pending'?{next:'CoinGecko had not answered yet. Call agent_check with this quote_id.'}:{})}}:quote;
+ };
+}
+/** A look-up for an agent: a row's full token address, so that it can tell copies apart. */
+export function agentView(v){
+ const {card_check:check,...rest}=v;
+ return {...rest,...(Array.isArray(v.rows)?{rows:v.rows.map(({mint,...r})=>({...r,address:mint}))}:{}),...(check?{coingecko_check:check}:{}),attribution:ATTRIBUTION};
+}

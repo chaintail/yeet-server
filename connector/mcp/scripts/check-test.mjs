@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
 import {createMcpServer} from '../tool-registration.mjs';
+import {createAgentMcpServer,AGENT_TOOL_NAMES} from '../agent.mjs';
 import {allScopes} from '#scope-catalog';
 import {createChecks} from '../../core/checks/checks.mjs';
 import {tradable} from '../../core/coins.mjs';
@@ -50,4 +51,16 @@ test('yeet_check: the model reads no address, the card gets them; the read scope
  }finally{await c.close()}
  const n=await connect(async()=>{throw Error('not asked')},{...ON,scope:'openid'});
  try{assert.equal(JSON.parse((await n.client.callTool({name:'yeet_check',arguments:{query:'WIF'}})).content[0].text).error,'REAUTH_REQUIRED')}finally{await n.close()}
+});
+test('the agent host: agent_check only with the switch, read only, and it asks the agent route',async()=>{
+ for(const env of [{},{YEET_COINGECKO_CHECKS:'on'}]){
+  const asked=[],server=createAgentMcpServer({token:{scope:'yeet:read'},env,callCore:async(p,b)=>{asked.push([p,b]);return {mode:'trending'}}}),client=new Client({name:'t',version:'1'}),[a,b]=InMemoryTransport.createLinkedPair();
+  await server.connect(a);await client.connect(b);
+  try{
+   const {tools}=await client.listTools(),names=tools.map(t=>t.name);
+   if(!env.YEET_COINGECKO_CHECKS){assert.deepEqual(names,[...AGENT_TOOL_NAMES]);continue}
+   assert.deepEqual(names,[...AGENT_TOOL_NAMES,'agent_check']);assert.equal(tools.at(-1).annotations.readOnlyHint,true);
+   await client.callTool({name:'agent_check',arguments:{trending:true}});assert.deepEqual(asked,[['/agent/check',{trending:true}]]);
+  }finally{await client.close();await server.close()}
+ }
 });

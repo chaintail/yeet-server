@@ -1,7 +1,7 @@
 # YEET server
 
-The server behind YEET, the plugin that buys (YEET) and sells (SKEET) memecoins inside ChatGPT from the person's own
-wallet: `chatgpt.yeet.win` (sign-in server, core and the plugin endpoint) and `mcp.yeet.win` (the agent route).
+The server behind YEET, the plugin that buys (YEET) and sells (SKEET) Solana meme coins inside ChatGPT from the person's own
+wallet, with CoinGecko's onchain data beside every quote: `chatgpt.yeet.win` (sign-in server, core and the plugin endpoint) and `mcp.yeet.win` (the agent route).
 
 - **chaintail/yeet-win.** The tool contract, the cards and the router are built there and vendored here from one
   pinned commit: `connector/vendor/yeet-win/PINNED`, `connector/vendor/README.md`.
@@ -18,11 +18,11 @@ wallet: `chatgpt.yeet.win` (sign-in server, core and the plugin endpoint) and `m
   and 58 tests that check the deployed wording are skipped: `core/ledger-route/deposit-rpc.test.mjs` (1), `core/pipeline/funding.test.mjs` (2), `core/xp/connector.test.mjs` (1), `core/xp/stamps.test.mjs` (1), `mcp/scripts/coin-test.mjs` (1), `mcp/scripts/dual-contract-test.mjs` (1), `mcp/scripts/guidance-test.mjs` (27), `mcp/scripts/how-it-works-test.mjs` (1), `mcp/scripts/refresh-test.mjs` (6), `mcp/scripts/routing-test.mjs` (5), `mcp/scripts/sdk-registration-test.mjs` (2), `mcp/scripts/signing-meta-test.mjs` (1), `mcp/scripts/terms-test.mjs` (8), `test/acceptance.test.mjs` (1). Left out of the run: `core/xp/connector.test.mjs`, `mcp/scripts/descriptions-overlay-test.mjs`.
 - **Licence.** All rights reserved, Chaintail Labs Inc., see [LICENSE](LICENSE).
 
-## CoinGecko check
+## Look before you yeet: the CoinGecko check
 
 Before every buy or sell the card shows CoinGecko's onchain data on each coin (liquidity, pool age, volume, trades, top
 holders, the real quote against its price) and the flags it raises. `yeet_check` looks up any Solana
-token or the trending pools. Read only, off by default, and never in the way of a trade. What was built from 1 December, the endpoints, the formulas, the
+token or the trending pools; agents get the check in their quotes and as `agent_check`. Read only, off by default, and never in the way of a trade. What was built from 1 December, the endpoints, the formulas, the
 limits and the switch: [docs/COINGECKO-CHECKS.md](docs/COINGECKO-CHECKS.md).
 
 ## Origin
