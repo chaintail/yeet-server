@@ -6,7 +6,7 @@ each coin on Solana, next to the quote. `yeet_check` gives the same look at any 
 It informs. Nothing on a trade path reads it, waits for it or is refused by it:
 
 - Reading starts with the request, beside the quote. When the quote is ready the check is taken if it has arrived;
-  otherwise the card says CoinGecko did not answer in time and the trade goes on.
+  otherwise the card asks for it once on its own, and says so if none comes. The trade button works all the while.
 - A failed read, a malformed answer or a missing key leaves the quote exactly as it was (`core/checks/checks.test.mjs`,
   `mcp/scripts/check-test.mjs`).
 - Off (the default) the tool is not listed and every answer is what it was.
@@ -68,3 +68,14 @@ sorted by traders, because a pool's liquidity alone is easy to fake.
 `YEET_COINGECKO_CHECKS=on` for core and mcp, `COINGECKO_API_KEY` in the core's env file. Without the key the core reads
 nothing. `yeet_check` is this server's own tool, not in the yeet-win contract, so the tools version does not move and nobody connected is
 cut off; they see the new tool after they refresh YEET in ChatGPT. The check on a quote needs the new basket card.
+
+## Try it without ChatGPT
+
+Node 24, from the repository root (the second command loads the key from `.env`, see `.env.example`):
+
+```
+npm ci --prefix connector
+node --env-file=.env scripts/check-preview.mjs
+```
+
+Then open http://127.0.0.1:38890/. It serves the `yeet_check` card with live data. Tests: `cd connector && node --test core/checks/checks.test.mjs mcp/scripts/check-test.mjs`.

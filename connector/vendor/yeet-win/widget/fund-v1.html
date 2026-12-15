@@ -550,7 +550,7 @@ const Fair=null; // packages/fair/fair.mjs: the fair wheel's check, run in the c
 const Check=(()=>null)(window); // src/check-panel.js: CoinGecko's check beside a quote (views with a basket; null elsewhere)
 const SIGNING=(()=>null)(null);   // src/trade-signing.js over src/vendor/wallet-request.mjs
 const signerCfg={"app_id":null,"script":null,"page":null};  // {app_id,script,page}: build-time; a result's _meta['yeet/signer'] overrides
-const BUILD="2e9fbb4a0931977da65a84a3be99a4679c84b9b9";     // the yeet-win commit this template was built from; null for a local build
+const BUILD="7087069328592704132f2945de8c6b20207391f9";     // the yeet-win commit this template was built from; null for a local build
 const APP={"manage_url":"https://chatgpt.com/plugins?directoryTab=personal","refresh_label":"Refresh YEET in ChatGPT","refresh_steps":"open YEET there, select Refresh, then start a new chat"};         // {manage_url,refresh_label,refresh_steps}: where the person refreshes the app in ChatGPT
 const CONFIRM_KEY='yeet/confirm',SIGNER_KEY='yeet/signer',BUILD_KEY='yeet/build',FAILURE_KEY='yeet/failure';
 const POLL_MS=5000,POLL_MAX=360,SKEW_MS=2000,MAX_PARTS=99,AMOUNT_MAX=25,MORE_USDC='5';
@@ -750,6 +750,16 @@ function kindOf(d){
 }
 let checkOf=null;const checkOpen=new Set();
 function takeCheck(p,meta){const v=meta?.['yeet/check'];checkOf=v&&typeof v==='object'?{key:`${p.proposal_id}:${p.revision}`,v}:checkOf?.key===`${p.proposal_id}:${p.revision}`?checkOf:null}
+const lateAsked=new Set();
+async function lateCheck(p){
+ const key=`${p.proposal_id}:${p.revision}`;
+ if(checkOf?.key!==key||checkOf.v.status!=='pending'||lateAsked.has(key)||!canCall())return;
+ lateAsked.add(key);
+ try{
+  const r=await callHost('yeet_check',{proposal_id:p.proposal_id,...(BUILD?{card_build:BUILD}:{})},8000),v=r?._meta?.['yeet/check'];
+  if(v&&v.revision===p.revision&&checkOf?.key===key){checkOf={key,v};if(current?.kind==='basket'&&peek===p.proposal_id&&!hold&&TRADE.phase==='idle'&&!busy)render()}
+ }catch{/* no check for this quote */}
+}
 function checkPanel(key){
  if(!Check||checkOf?.key!==key)return null;
  try{const open=async(e,url)=>{if(!host.canOpen&&typeof window.openai?.openExternal!=='function')return;e.preventDefault();try{await openLink(url)}catch{/* the link stays a link */}};
@@ -784,7 +794,7 @@ function show(data,meta){
   if(cur&&cur.proposal_id===data.proposal_id&&data.revision<cur.revision)return;
   if(state.trade_id&&state.proposal_id===data.proposal_id){current={kind:'receipt',data:{trade_id:state.trade_id,direction:data.direction,status:'submitted',legs:[]}};render();poll(0);return}
   if(previewing===data.proposal_id){peek=data.proposal_id;previewing=null}else if(peek!==data.proposal_id)peek=null;
-  takeConfirm(data,meta);takeCheck(data,meta);keepRoster(data);if(!hold){draft=null;amountDraft=null}inlineError=null;
+  takeConfirm(data,meta);takeCheck(data,meta);lateCheck(data);keepRoster(data);if(!hold){draft=null;amountDraft=null}inlineError=null;
   if(TRADE.key!==`${data.proposal_id}:${data.revision}`&&!busy){TRADE.phase='idle';TRADE.key=null}
  }
  if(kind==='receipt'&&data.status==='requote_required'&&data.requote){note='The price moved. This is the new quote.';return show(data.requote,meta)}

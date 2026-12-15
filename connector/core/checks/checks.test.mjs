@@ -69,6 +69,8 @@ test('the decorator never waits, never throws, and off it is not there',async()=
  // A requote without legs starts reading the coins of the proposal it belongs to.
  const warmed=[],d=withCheck({on:()=>true,checks:()=>({warm:s=>warmed.push(s),forProposal:async()=>null})})(async()=>out);
  await d({}, {}, {legs:[{symbol:'WIF'}]}, {});await d({}, {}, undefined, {params:{id:out.proposal_id},body:{}});assert.deepEqual(warmed,[['WIF'],['WIF']]);
+ // Another account's proposal id is not known to this one.
+ await d({}, {accountId:'other'}, undefined, {params:{id:out.proposal_id},body:{}});assert.deepEqual(warmed.at(-1),[]);
 });
 test('look-up: a YEET symbol is that coin; a shared name is a list, most traders first; trending hides nothing',async()=>{
  const v=await checks().lookup({query:'$wif',amount_usd:25});

@@ -1,6 +1,6 @@
 repo: chaintail/yeet-win
 branch: feat/coingecko-checks
-commit: 2e9fbb4a0931977da65a84a3be99a4679c84b9b9
+commit: 7087069328592704132f2945de8c6b20207391f9
 built: router kept unchanged from e2225ad (the rebuild was not taken: the trade path stays as deployed), widget (node build.mjs), signer (scripts/build-signer.mjs, esbuild 0.28.2, @privy-io/js-sdk-core 0.79.5, sha256 a4affb0c76ce)
 files:
   contracts/yeet-tools.json

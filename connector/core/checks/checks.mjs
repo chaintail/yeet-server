@@ -128,17 +128,18 @@ export function createChecks({entries=()=>[],client=createCoinGecko(),now=Date.n
 /**
  * Puts the check on a proposal's answer as `card_check`, around the route's own handler.
  * The trade never waits for it: reading starts with the request, and when the quote is ready the check is taken if it
- * has arrived and is `pending` if it has not. Any failure leaves the answer as it was.
+ * has arrived and is `pending` if it has not; the card then asks for it once (POST /check with the proposal's id).
+ * `remember`: the last quote of each proposal, by account, for exactly that. Any failure leaves the answer as it was.
  */
 export function withCheck({on,checks,symbolsOf=a=>(a?.legs??[]).map(l=>l.symbol),remember=new Map()}){
  return fn=>async(e,ctx,a,q)=>{
   if(!on())return fn(e,ctx,a,q);
-  const id=q?.params?.id??null;
-  try{checks().warm([...symbolsOf(a),...symbolsOf(q?.body),...(id?remember.get(id)??[]:[])].filter(s=>typeof s==='string'))}catch{/* the quote goes on */}
+  const own=id=>`${ctx?.accountId??''}:${id}`,id=q?.params?.id??null;
+  try{checks().warm([...symbolsOf(a),...symbolsOf(q?.body),...(id?remember.get(own(id))?.legs.map(l=>l.symbol)??[]:[])].filter(s=>typeof s==='string'))}catch{/* the quote goes on */}
   const out=await fn(e,ctx,a,q);
   try{
    if(!out||!Array.isArray(out.legs)||typeof out.proposal_id!=='string')return out;
-   remember.delete(out.proposal_id);remember.set(out.proposal_id,out.legs.map(l=>l.symbol));
+   remember.delete(own(out.proposal_id));remember.set(own(out.proposal_id),{direction:out.direction,revision:out.revision,legs:out.legs});
    if(remember.size>1000)remember.delete(remember.keys().next().value);
    // One turn of the event loop: enough for answers that are already here, nothing for those that are not.
    const check=await Promise.race([checks().forProposal(out).catch(()=>null),new Promise(r=>setImmediate(()=>r('pending')))]);
