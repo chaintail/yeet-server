@@ -11,7 +11,7 @@ import {refreshGuidance} from './guidance.mjs';
 import {hasScope} from '#scope-catalog';
 import {log as slog,instrumentToolCalls} from '#shared/log.mjs';
 import {withLinkToken} from '#shared/link-token.mjs';
-import {CHECK_META_KEY,checkText,checkToolOn,registerCheckTool} from './check-tool.mjs';
+import {CHECK_LINE,CHECK_META_KEY,checkText,checkToolOn,registerCheckTool} from './check-tool.mjs';
 /**
  * The card's signer for one result. The trade page address is handed out only bound to the account (the core's
  * signed hint on it); with no hint the card gets the signer without a page address, never an unbound one.
@@ -169,7 +169,7 @@ const CHECKED_TOOLS=new Set(['yeet_propose','yeet_quote','skeet_propose']);
 const sharedLine=line=>{try{const {event,...fields}=JSON.parse(line);slog.info(event,fields)}catch{}};
 /** toolsVersions: {current, past} (refresh.mjs TOOLS_VERSIONS, the contract's); log: one JSON line per event. */
 export function createMcpServer({token,callCore,env=process.env,staleness=processStaleness,toolsVersions=TOOLS_VERSIONS,log=sharedLine}) {
- const server=new McpServer({name:'yeet',version:'0.2.0'},{instructions:instructionsFor(env)});
+ const server=new McpServer({name:'yeet',version:'0.2.0'},{instructions:checkToolOn(env)?`${instructionsFor(env)} ${CHECK_LINE}`:instructionsFor(env)});
  // Signing set up here (https RESOURCE, PRIVY_APP_ID, vendored signer): the signing cards declare the signing domains
  // and the trade results tell the card where the signer and the signing page are. Otherwise both stay off.
  const signer=signerMetaFromEnv(env);

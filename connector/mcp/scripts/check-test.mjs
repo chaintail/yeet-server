@@ -12,7 +12,7 @@ import {createChecks} from '../../core/checks/checks.mjs';
 import {tradable} from '../../core/coins.mjs';
 const fx=n=>JSON.parse(readFileSync(new URL(`../../core/checks/fixtures/${n}.json`,import.meta.url),'utf8'));
 const r=n=>async()=>({value:fx(n),at:Date.parse('2026-12-15T09:55:00Z')});
-const checks=createChecks({entries:()=>tradable(),client:{token:r('wif-token'),info:r('wif-info'),trades:r('wif-trades'),trending:r('trending')},now:()=>Date.parse('2026-12-15T09:55:00Z')});
+const checks=createChecks({entries:()=>tradable(),client:{token:r('wif-token'),info:r('wif-info'),trending:r('trending')},solana:{account:async()=>null},exit:{roundTrip:async()=>null},now:()=>Date.parse('2026-12-15T09:55:00Z')});
 const quote={proposal_id:'p_k3m9x2q7v4b8n1c5z6wa',revision:1,direction:'yeet',amount_usdc:'20',legs:[{symbol:'WIF',parts:1,amount_in:'20',est_out:'187',est_out_usd:'19.46',min_out:'185'}],totals:{in_usd:'20',out_usd:'19.46',cost_pct:2.7,time_estimate_s:45},quoted_at:'2026-12-15T09:55:00Z',warnings:[],next:'⚡ YEET is ready in the card.'};
 const args={request_id:'6f1c2b1e-6d0f-4a57-9a53-0c4f0f3f1a11',amount_usdc:'20',legs:[{symbol:'WIF',parts:1}]};
 const ADDRESS=/(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])/;
@@ -46,6 +46,7 @@ test('yeet_check: the model reads no address, the card gets them; the read scope
  const c=await connect(async(route,body)=>{assert.equal(route,'/check');return checks.lookup(body)},ON);
  try{
   const t=await c.client.callTool({name:'yeet_check',arguments:{query:'WIF'}});assert.equal(t.structuredContent.mode,'token');assert.doesNotMatch(JSON.stringify([t.structuredContent,t.content]),ADDRESS);
+  assert.equal(t.isError,undefined);assert.match(t._meta['yeet/check'].address,ADDRESS);assert.equal(t.structuredContent.rows[0].question.length>0,true);assert.match(t.content[0].text,/go straight to yeet_propose with WIF/);
   const l=await c.client.callTool({name:'yeet_check',arguments:{trending:true}});assert.doesNotMatch(JSON.stringify([l.structuredContent,l.content]),ADDRESS);
   assert.equal(l._meta['yeet/check'].mints.length,l.structuredContent.rows.length);assert.match(l._meta['yeet/check'].mints[0],ADDRESS);
  }finally{await c.close()}
@@ -63,4 +64,12 @@ test('the agent host: agent_check only with the switch, read only, and it asks t
    await client.callTool({name:'agent_check',arguments:{trending:true}});assert.deepEqual(asked,[['/agent/check',{trending:true}]]);
   }finally{await client.close();await server.close()}
  }
+});
+test('routing: the description and the instructions send an address, a link or "is this safe" to yeet_check, only with the switch on',async()=>{
+ const on=await connect(async()=>({}),ON),off=await connect(async()=>({}));
+ try{
+  const d=(await on.client.listTools()).tools.find(t=>t.name==='yeet_check');
+  for(const w of [/Look before you yeet/,/token address or a link/,/is this safe\?/,/check this coin/,/in the same turn/,/Not for a price.*yeet_coin/,/not for buying \(yeet_propose\)/,/never calls a coin safe/])assert.match(d.description,w);
+  assert.match(on.client.getInstructions(),/Yeet Check \(yeet_check\) comes first, before yeet_coin/);assert.doesNotMatch(off.client.getInstructions(),/yeet_check/);
+ }finally{await on.close();await off.close()}
 });

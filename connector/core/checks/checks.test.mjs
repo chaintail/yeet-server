@@ -10,8 +10,8 @@ import {tradable} from '../coins.mjs';
 const fx=n=>JSON.parse(readFileSync(new URL(`fixtures/${n}.json`,import.meta.url),'utf8'));
 const WIF='EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',AT=Date.parse('2026-12-15T09:55:00Z');
 const near=(a,b,e=1e-9)=>assert.ok(Math.abs(a-b)<e,`${a} is not ${b}`);
-const client=(over={})=>{const r=n=>async()=>({value:fx(n),at:AT});return {token:r('wif-token'),info:r('wif-info'),trades:r('wif-trades'),trending:r('trending'),search:r('trending'),pools:async()=>null,composition:async()=>null,...over}};
-const checks=(over)=>createChecks({entries:()=>tradable(),client:client(over),now:()=>AT});
+const client=(over={})=>{const r=n=>async()=>({value:fx(n),at:AT});return {token:r('wif-token'),info:r('wif-info'),trending:r('trending'),search:r('trending'),pools:async()=>null,composition:async()=>null,...over}};
+const checks=(over)=>createChecks({entries:()=>tradable(),client:client(over),solana:{account:async()=>null},exit:{roundTrip:async()=>null},now:()=>AT});
 const proposal=(over={})=>({proposal_id:'p_abcdefghij0123456789',direction:'yeet',legs:[{symbol:'WIF',amount_in:'20',est_out:'187',est_out_usd:'19.46'}],...over});
 
 test('the quote against CoinGecko: a buy and a sale, worse is positive',()=>{
@@ -66,7 +66,7 @@ test('the decorator never waits, never throws, and off it is not there',async()=
 });
 test('look-up: a YEET symbol is that coin; a shared name is a list, most traders first; trending hides nothing',async()=>{
  const v=await checks().lookup({query:'$wif'});
- assert.equal(v.mode,'token');assert.equal(v.on_yeet,true);assert.equal(v.address_hint,'EKpQ…zcjm');assert.equal(v.recent.count,5);
+ assert.equal(v.mode,'token');assert.equal(v.on_yeet,true);assert.equal(v.address_hint,'EKpQ…zcjm');assert.equal(v.level,'unknown','no list and no test sale: no verdict');
  const t=await checks().lookup({trending:true});assert.equal(t.mode,'trending');assert.ok(t.rows.some(r=>r.symbol==='TWO'&&r.trades_24h.traders>0));
  const pool=(id,traders,liq)=>({attributes:{reserve_in_usd:String(liq),base_token_price_usd:'1',pool_created_at:'2026-01-01T00:00:00Z',transactions:{h24:{buys:1,sells:1,unique_traders:traders}}},relationships:{base_token:{data:{id:`solana_${id}`}},quote_token:{data:{id:`solana_${WSOL}`}}}});
  const A='A'.repeat(43),B='B'.repeat(43),tok=id=>({id:`solana_${id}`,type:'token',attributes:{symbol:'ZZZ',name:'Z'}});

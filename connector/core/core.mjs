@@ -400,6 +400,8 @@ app.get('/fund',trade('yeet_fund',async(e,ctx)=>{
 // card-only `card_check` to the three answers that carry a quote and the read-only POST /check; off, nothing changes.
 let checkService;
 const checks=()=>checkService??=createChecks({entries:()=>tradable(),client:createCoinGecko({log:e=>log.warn('check_read_failed',e)})});
+// CoinGecko's list of Solana coins is read once at the start, in the background: the first Yeet Check does not wait for it.
+if(checksOn()&&!TEST)setTimeout(()=>{try{checks().ready()}catch{/* the first check reads it */}},2000).unref();
 const checkedQuotes=new Map(),coinCheck=withCheck({on:checksOn,checks,remember:checkedQuotes}),agentQuoteCheck=withAgentCheck({on:checksOn,checks,remember:checkedQuotes});
 // At most 10 look-ups a minute per account: one person cannot use up the calls the checks on quotes need.
 const lookups=new Map();
@@ -413,7 +415,7 @@ async function checkAnswer(subject,b={}){
   if(!p)return none;
   const v=await checks().forProposal(p);return {mode:'quote',source:'CoinGecko',as_of:v.as_of,card_check:{...v,revision:p.revision}};
  }
- if((b.query!==undefined&&(typeof b.query!=='string'||!b.query.trim()||b.query.length>64))||(b.trending!==undefined&&typeof b.trending!=='boolean'))return null;
+ if((b.query!==undefined&&(typeof b.query!=='string'||!b.query.trim()||b.query.length>2000))||(b.trending!==undefined&&typeof b.trending!=='boolean'))return null;
  return tooMany(subject)?none:checks().lookup({query:b.query??null,trending:b.trending===true});
 }
 if(checksOn())app.post('/check',async(q,r)=>{

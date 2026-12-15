@@ -1,9 +1,15 @@
-// The CoinGecko check: what its onchain data says about a coin, next to the quote the person is about to confirm, and the
-// same look-up for any Solana token and for the trending pools (docs/COINGECKO-CHECKS.md).
+// Yeet Check and the check on a quote (docs/COINGECKO-CHECKS.md). On a quote: what CoinGecko's onchain data says about the
+// coins the person is about to confirm. Yeet Check (lookup): one verdict on any Solana token, from an address, a link or a
+// whole message, and the trending pools.
 // It informs and nothing else: no trade path reads it, waits for it or is refused by it.
 import {cleanText,mintOf,priceString} from '../market.mjs';
 import {WSOL,CASH,num,round,cashPools,quoteGapPct,ageDays,assess,worst} from './math.mjs';
 import {createCoinGecko} from './coingecko.mjs';
+import {readQuery} from './input.mjs';
+import {createNames,nameKey,tickerKey,stockIssuer} from './identity.mjs';
+import {createSolana} from './solana.mjs';
+import {createExit} from './exit.mjs';
+import {extraFlags,verdict,rows as sayRows} from './say.mjs';
 const MINT=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const hint=m=>`${m.slice(0,4)}…${m.slice(-4)}`;
 const iso=ms=>new Date(ms).toISOString().replace(/\.\d+Z$/,'Z');
@@ -14,7 +20,7 @@ const nameText=v=>cleanText(v,48);
 const authority=v=>v==='no'||v===null?false:v==='yes'||(typeof v==='string'&&MINT.test(v))?true:null;
 export const SOURCE='CoinGecko';
 
-export function createChecks({entries=()=>[],client=createCoinGecko(),now=Date.now}={}){
+export function createChecks({entries=()=>[],client=createCoinGecko(),solana=createSolana(),exit=createExit(),now=Date.now}={}){
  const bySymbol=s=>entries().find(e=>e.symbol===s)??null;
  const byMint=m=>entries().find(e=>mintOf(e)===m)??null;
  /** Everything known about one mint. Null when CoinGecko has no answer for it at all. */
@@ -31,7 +37,8 @@ export function createChecks({entries=()=>[],client=createCoinGecko(),now=Date.n
   const ages=pools.map(p=>ageDays(p.created_at,now())).filter(d=>d!==null);
   const info=i?.value?.data?.attributes??null;
   return {
-   at:t.at,price:num(a.price_usd),symbol:symbolText(a.symbol),name:nameText(a.name),
+   at:t.at,price:num(a.price_usd),decimals:num(a.decimals),listed_id:typeof a.coingecko_coin_id==='string'?a.coingecko_coin_id:null,raw_symbol:a.symbol,raw_name:a.name,
+   creator_pct:info?round(num(info.developer_holding_percentage),1):null,symbol:symbolText(a.symbol),name:nameText(a.name),
    page:typeof a.coingecko_coin_id==='string'&&/^[a-z0-9-]{1,80}$/.test(a.coingecko_coin_id)?`https://www.coingecko.com/en/coins/${a.coingecko_coin_id}`:null,
    depth_usd:deep?.depth_usd??null,liquidity_usd:deep?.liquidity_usd??null,against:deep?.against??null,
    volume_24h_usd:usd(a.volume_usd?.h24),change_24h_pct:deep?.change_24h_pct??null,
@@ -90,36 +97,101 @@ export function createChecks({entries=()=>[],client=createCoinGecko(),now=Date.n
   if(!r)return {mode:'unavailable',source:SOURCE,as_of:null};
   return {mode:'trending',source:SOURCE,as_of:iso(r.at),rows:rows(r.value).slice(0,10)};
  }
- async function tokenView(mint){
-  const e=byMint(mint),major=e?.kind==='major'||mint===WSOL;
-  const [f,tr]=await Promise.all([facts(mint,{holders:!major}),client.trades(mint)]);
-  if(!f)return null;
-  const list=(Array.isArray(tr?.value?.data)?tr.value.data:[]).map(t=>t?.attributes).filter(t=>t&&t.is_anomalous!==true&&Number.isFinite(Date.parse(t.block_timestamp)));
-  const big=list.reduce((m,t)=>(num(t.volume_in_usd)??0)>(num(m?.volume_in_usd)??0)?t:m,null);
-  const times=list.map(t=>Date.parse(t.block_timestamp));
-  return {mode:'token',source:SOURCE,as_of:iso(f.at),symbol:e?.symbol??f.symbol,name:e?.name??f.name,address_hint:hint(mint),on_yeet:!!e,page:f.page,
-   ...assess(f,{major}),...shown(f),
-   recent:times.length?{count:list.length,since:iso(Math.min(...times)),last:iso(Math.max(...times)),largest_usd:big?usd(big.volume_in_usd):null,largest_kind:big?.kind==='buy'||big?.kind==='sell'?big.kind:null}:null};
+ /** The names everything is compared with; rebuilt only when CoinGecko's lists were read again. */
+ let names=null;
+ async function known(){
+  const [d,m]=await Promise.all([client.directory?.(),client.memes?.()]);
+  if(names&&names.d===d?.value&&names.m===m?.value)return names.it;
+  const own=entries().map(e=>({symbol:e.symbol,name:e.name,mint:mintOf(e)})).filter(e=>e.mint);
+  names={d:d?.value,m:m?.value,it:createNames({directory:d?.value??null,memes:m?.value??[],own})};
+  return names.it;
  }
- /** {query, trending} -> a view with a `mode`. A symbol YEET trades is always that coin; another symbol that
-  * several tokens share answers the list, never a guess. */
+ /** Other tokens that trade under a listed coin's name right now, most traders first. */
+ async function copiesOf({mint,symbol,name},book){
+  // Nice to know, never worth waiting long for.
+  const t=tickerKey(symbol),late=new Promise(ok=>setTimeout(ok,2500,null).unref?.()),r=t?await Promise.race([client.search?.(symbol),late]):null;
+  if(!r||!book.ready)return null;
+  return rows(r.value).filter(x=>x.mint!==mint&&!book.isListed(x.mint)&&(tickerKey(x.symbol)===t||nameKey(x.name)===nameKey(name))).sort((a,b)=>traders(b)-traders(a));
+ }
+ const noticeOf=c=>cleanText([c?.public_notice,...(c?.additional_notices??[])].filter(x=>typeof x==='string'&&x.trim()).map(x=>x.replace(/<br\s*\/?>/gi,' ')).join(' ').replace(/&amp;/g,'&').replace(/&#39;|&rsquo;/g,'’').replace(/&quot;/g,'"').replace(/&nbsp;/g,' '),500);
+ /** Yeet Check on one token: every reader at once, one verdict. Null when CoinGecko has nothing on it. */
+ async function tokenView(mint,{others=0}={}){
+  const e=byMint(mint),cash=Object.hasOwn(CASH,mint),major=e?.kind==='major'||cash;
+  const data=facts(mint,{holders:!major}),account=solana.account(mint).catch(()=>null);
+  const sale=cash?null:exit.roundTrip(mint,data.then(f=>f&&f.price>0&&f.decimals!==null?f.price/10**f.decimals:null)).catch(()=>null);
+  const book=await known(),entry=book.listed(mint);
+  // A listed coin's own page and its copies can be asked for before anything else has answered.
+  const page=entry?client.coin?.(entry.id):null,copies=entry||e?copiesOf({mint,symbol:e?.symbol??entry.symbol,name:e?.name??entry.name},book):null;
+  const [f,chain,trip,held,coin,twins]=await Promise.all([data,account,sale,major?null:client.holders?.(mint),page,copies]);
+  if(!f)return null;
+  const power=chain?.kind==='mint'?chain:null;
+  let found=book.identify({mint,symbol:f.raw_symbol,name:f.raw_name,keys:power?.keys});
+  // Two tokens the same wallets control are not a copy of each other.
+  if(found.state==='copy'&&power?.keys.length){const real=await solana.account(found.real.mint).catch(()=>null);found=book.identify({mint,symbol:f.raw_symbol,name:f.raw_name,keys:power.keys,keysOf:()=>real?.keys??[]})}
+  if(found.state==='unlisted'&&f.listed_id)found={state:'listed',real:null};
+  const real=found.real?{mint:found.real.mint,symbol:symbolText(found.real.symbol)?.toUpperCase()??null,name:nameText(found.real.name),address_hint:hint(found.real.mint),on_yeet:byMint(found.real.mint)?.kind==='meme',yeet_symbol:byMint(found.real.mint)?.kind==='meme'?byMint(found.real.mint).symbol:null}:null;
+  const top=(Array.isArray(held?.value?.data?.attributes?.holders)?held.value.data.attributes.holders:[]).map(h=>({pct:round(num(h?.percentage),1),label:/^wallet \d+$/i.test(h?.label??'')?null:cleanText(h?.label,24),address_hint:MINT.test(h?.address??'')?hint(h.address):null})).filter(h=>h.pct>0&&h.address_hint).slice(0,5);
+  const symbol=e?.symbol??f.symbol,name=e?.name??f.name;
+  const v={mode:'token',source:SOURCE,as_of:iso(f.at),checked_at:iso(now()),symbol,name,address_hint:hint(mint),mint,on_yeet:!!e&&e.kind==='meme',page:f.page,...shown(f),
+   creator_pct:f.creator_pct,top_holders:top,top_wallet_pct:top.find(h=>!h.label)?.pct??null,
+   identity:{state:found.state,same_ends:found.same_ends===true,by_name:found.real?nameKey(f.raw_name)===nameKey(found.real.name):false,real,rank:coin?.value?.rank??null,copies:twins?twins.length:null,stock:stockIssuer(f.raw_name)!==null},
+   exit:trip?{kind:trip.kind,spent_usd:trip.spent_usd,back_usd:trip.back_usd,as_of:iso(trip.at)}:null,
+   power:power?{can_mint:power.can_mint,can_freeze:power.can_freeze,can_take:power.can_take,tax_pct:power.tax_pct,starts_frozen:power.starts_frozen,paused:power.paused,hook:power.hook}:null,
+   notice:noticeOf(coin?.value),others,
+   copies:(twins??[]).slice(0,3).map(x=>({mint:x.mint,symbol:x.symbol,name:x.name,address_hint:x.address_hint,traders_24h:x.trades_24h?.traders??null}))};
+  if(power){v.can_mint=power.can_mint;v.can_freeze=power.can_freeze}
+  const base=assess({...f,can_mint:v.can_mint,can_freeze:v.can_freeze},{major}),flags=[...base.flags,...extraFlags({...v,exit:v.exit&&{...v.exit,sells_24h:f.h24?.sells??0}},{major})];
+  v.missing=[...base.missing,...(v.exit||cash?[]:['the test sale']),...(found.state==='unknown'?['CoinGecko’s list']:[])];
+  const unsure=base.level==='unknown'||(!v.exit&&!cash)||found.state==='unknown';
+  // No flag is only an answer when every question that matters was answered.
+  v.level=flags.some(x=>x.level==='high')?'high':unsure&&!flags.length||base.level==='unknown'?'unknown':flags.length?'caution':'clear';
+  v.flags=flags;Object.assign(v,verdict(v));v.rows=sayRows(v).filter(x=>!(cash&&x.id==='exit'));
+  return v;
+ }
+ /**
+  * {query, trending} -> a view with a `mode`. `query` is whatever the person sent: an address, a link, a ticker, a message.
+  * A name everybody means one coin by is that coin; a name several unknown tokens share answers the list, never a guess.
+  */
  async function lookup({query=null,trending:top=false}={}){
-  const none={mode:'unavailable',source:SOURCE,as_of:null};
+  const none={mode:'unavailable',source:SOURCE,as_of:null},miss=(reason,q=null)=>({...none,mode:'not_found',reason,query:q});
   if(top||!query)return trending();
-  const q=query.trim().replace(/^\$/,'');
-  if(MINT.test(q))return await tokenView(q)??{...none,mode:'not_found',query:hint(q)};
-  const own=bySymbol(q.toUpperCase());
+  const q=readQuery(query);
+  if(q.kind==='nothing')return {...none,mode:'which'};
+  if(q.kind==='other_chain'||q.kind==='damaged')return miss(q.kind);
+  if(q.kind==='coin'){
+   const c=(await known()).byId(q.id);
+   return c?await tokenView(c.mint)??none:miss('not_on_solana',cleanText(q.id.replace(/-/g,' '),40));
+  }
+  if(q.kind==='address'){
+   let mint=q.address;
+   if(!byMint(mint)&&!Object.hasOwn(CASH,mint)){
+    const a=await solana.account(mint).catch(()=>null);
+    if(a?.kind==='wallet'||a?.kind==='missing')return miss(a.kind,hint(mint));
+    if(a?.kind==='holding')mint=a.mint;
+    if(a?.kind==='program'){
+     const d=(await client.pool?.(mint))?.value?.data,sides=[idOf(d?.relationships?.base_token),idOf(d?.relationships?.quote_token)].map(x=>x.slice(7)).filter(x=>MINT.test(x)&&!Object.hasOwn(CASH,x));
+     if(!sides.length)return miss('not_a_token',hint(mint));
+     mint=sides[0];
+    }
+   }
+   return await tokenView(mint,{others:q.others})??miss('no_data',hint(mint));
+  }
+  const own=bySymbol(tickerKey(q.name).toUpperCase());
   if(own)return await tokenView(mintOf(own))??none;
-  const r=await client.search(q);
+  const meant=(await known()).meant(q.name);
+  if(meant)return await tokenView(meant.mint)??none;
+  const r=await client.search(q.name);
   if(!r)return none;
-  const key=s=>String(s??'').toLowerCase(),all=rows(r.value).sort((a,b)=>traders(b)-traders(a));
-  const exact=all.filter(x=>key(x.symbol)===key(q)||key(x.name)===key(q));
+  const key=tickerKey(q.name),all=rows(r.value).sort((a,b)=>traders(b)-traders(a));
+  const exact=all.filter(x=>tickerKey(x.symbol)===key||tickerKey(x.name)===key);
   if(exact.length===1)return await tokenView(exact[0].mint)??none;
   const list=(exact.length?exact:all).slice(0,8);
-  if(!list.length)return {...none,mode:'not_found',as_of:iso(r.at),query:cleanText(q,40)};
-  return {mode:'matches',source:SOURCE,as_of:iso(r.at),query:cleanText(q,40),exact:exact.length>0,rows:list};
+  if(!list.length)return {...miss('no_match',cleanText(q.name,40)),as_of:iso(r.at)};
+  return {mode:'matches',source:SOURCE,as_of:iso(r.at),query:cleanText(q.name,40),exact:exact.length>0,rows:list};
  }
- return {warm,forProposal,lookup};
+ /** Reads CoinGecko's lists ahead of the first question. */
+ const ready=()=>known().then(()=>{},()=>{});
+ return {warm,forProposal,lookup,ready};
 }
 
 /**
@@ -156,8 +228,9 @@ export function withAgentCheck(options){
   return check?{...quote,coingecko_check:{...check,attribution:ATTRIBUTION,...(check.status==='pending'?{next:'CoinGecko had not answered yet. Call agent_check with this quote_id.'}:{})}}:quote;
  };
 }
-/** A look-up for an agent: a row's full token address, so that it can tell copies apart. */
+/** A look-up for an agent: full token addresses, so that it can tell copies apart. */
 export function agentView(v){
- const {card_check:check,...rest}=v;
- return {...rest,...(Array.isArray(v.rows)?{rows:v.rows.map(({mint,...r})=>({...r,address:mint}))}:{}),...(check?{coingecko_check:check}:{}),attribution:ATTRIBUTION};
+ const {card_check:check,mint,identity,copies,...rest}=v,full=({mint:m,...r})=>({...r,address:m});
+ return {...rest,...(mint?{address:mint}:{}),...(identity?{identity:{...identity,real:identity.real?full(identity.real):null}}:{}),...(copies?{copies:copies.map(full)}:{}),
+  ...(v.mode!=='token'&&Array.isArray(v.rows)?{rows:v.rows.map(full)}:{}),...(check?{coingecko_check:check}:{}),attribution:ATTRIBUTION};
 }
