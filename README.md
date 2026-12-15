@@ -21,7 +21,7 @@ wallet: `chatgpt.yeet.win` (sign-in server, core and the plugin endpoint) and `m
 ## CoinGecko check
 
 Before every buy or sell the card shows CoinGecko's onchain data on each coin (liquidity, pool age, volume, trades, top
-holders, the quote against its price, estimated price impact) and the flags it raises. `yeet_check` looks up any Solana
+holders, the real quote against its price) and the flags it raises. `yeet_check` looks up any Solana
 token or the trending pools. Read only, off by default, and never in the way of a trade. What was built from 1 December, the endpoints, the formulas, the
 limits and the switch: [docs/COINGECKO-CHECKS.md](docs/COINGECKO-CHECKS.md).
 

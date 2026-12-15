@@ -14,7 +14,7 @@ export const round=(n,d=2)=>n===null||n===undefined||!Number.isFinite(n)?null:Nu
 const mintIn=ref=>{const id=ref?.data?.id;return typeof id==='string'&&id.startsWith('solana_')?id.slice(7):null};
 
 /** CoinGecko's pool objects -> the pools of `mint` against USDC, USDT or SOL, deepest first. `depth_usd` is the USD
- * value of the pool's smaller side: what the impact estimate runs on. */
+ * value of the pool's smaller side, which a one-sided pool cannot inflate. */
 export function cashPools(list,mint){
  const out=[];
  for(const p of Array.isArray(list)?list:[]){
@@ -30,16 +30,8 @@ export function cashPools(list,mint){
  }
  return out.sort((x,y)=>(y.depth_usd??-1)-(x.depth_usd??-1)||(y.liquidity_usd??0)-(x.liquidity_usd??0));
 }
-/**
- * Estimated price impact, in percent, of a trade worth `usd` in a pool whose smaller side holds `depthUsd`.
- * Constant product (x*y=k): spending d against a side of D returns D/(D+d) of the value at the current price, so
- * the loss is d/(D+d). Pool fees are left out. A pool with concentrated liquidity can do better or worse than this.
- */
-export function impactPct(usd,depthUsd){
- const d=positive(usd),D=positive(depthUsd);
- return d===null||D===null?null:d/(D+d)*100;
-}
-/** How much worse than CoinGecko's price the quote is, in percent (negative: better). Every cost of the route is in it.
+/** How much worse than CoinGecko's price the quote is, in percent (negative: better). Every cost of the route at this
+ * size is in it, price impact too, so no impact is estimated from pool data (docs/COINGECKO-CHECKS.md "Why no estimate").
  * A buy pays amount_in USDC for est_out coins; a sale gives amount_in coins for est_out_usd. */
 export function quoteGapPct(direction,leg,price){
  const p=positive(price),sent=positive(leg?.amount_in);
@@ -47,12 +39,6 @@ export function quoteGapPct(direction,leg,price){
  if(direction==='skeet'){const got=positive(leg.est_out_usd);return got===null?null:(1-got/sent/p)*100}
  const got=positive(leg.est_out);
  return got===null?null:(sent/got/p-1)*100;
-}
-/** What the leg is worth in USD, for the impact estimate: the USDC spent, or the coins sold at CoinGecko's price. */
-export function legUsd(direction,leg,price){
- const sent=positive(leg?.amount_in);if(sent===null)return null;
- if(direction!=='skeet')return sent;
- const p=positive(price);return p===null?positive(leg.est_out_usd):sent*p;
 }
 export const ageDays=(iso,now)=>{const t=typeof iso==='string'?Date.parse(iso):NaN;return Number.isFinite(t)&&t<=now?(now-t)/86_400_000:null};
 
@@ -62,7 +48,6 @@ export const LIMITS=Object.freeze({
  volume_24h_usd:[10_000,1_000], // below
  traders_24h:[50,10],         // below: different wallets trading in the deepest pool
  age_days:[7,1],                // below: the oldest pool found
- impact_pct:[1,5],              // at or above
  quote_gap_pct:[3,8],           // at or above
  top10_pct:[50,80],             // at or above
  drop_24h_pct:[30,60],          // at or above, as a fall
@@ -89,7 +74,6 @@ export function assess(f,{major=false}={}){
  add(below(traders,LIMITS.traders_24h),'FEW_TRADERS',traders===null?'':`Only ${traders} wallet${traders===1?'':'s'} traded in its deepest pool in 24 hours.`);
  const age=need(f.age_days,'pool age');
  add(below(age,LIMITS.age_days),'NEW_POOL',age===null?'':`New: its oldest pool we found is ${ageText(age)} old.`);
- if(f.impact_pct!==undefined){const i=need(f.impact_pct,'price impact');add(above(i,LIMITS.impact_pct),'HIGH_IMPACT',i===null?'':`Your size could move the price about ${pctText(i)}.`)}
  if(f.quote_gap_pct!==undefined){const g=need(f.quote_gap_pct,'price comparison');add(above(g,LIMITS.quote_gap_pct),'QUOTE_WORSE',g===null?'':`Your quote is ${pctText(g)} worse than CoinGecko's price, costs included.`)}
  const ch=f.change_24h_pct??null;
  add(ch===null?null:above(-ch,LIMITS.drop_24h_pct),'FALLING',ch===null?'':`Down ${pctText(-ch)} in 24 hours.`);

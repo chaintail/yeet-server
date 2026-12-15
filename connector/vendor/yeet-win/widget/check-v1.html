@@ -525,11 +525,7 @@ h1{margin:0}
 .ckc-t{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin:2px 2px 14px}
 .ckc-n{min-width:0}.ckc-n strong{display:block;font-weight:800;font-stretch:75%;font-size:34px;line-height:1;overflow-wrap:anywhere}.ckc-n span{display:block;margin-top:6px;font-size:13px;color:var(--yc-mute);overflow-wrap:anywhere}
 .ckc-p{text-align:right;white-space:nowrap}.ckc-p b{display:block;font:800 18px var(--mono)}.ckc-p span{display:block;margin-top:5px;font:600 12.5px var(--mono)}
-.ckc .ck-pill{margin-bottom:10px}.ckc .ck-flags{margin:0}
-.ckc-i h3{margin:0 2px 8px;font:600 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--yc-mute)}
-.ckc-g{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:12px}
-.ckc-g>div{padding:9px 4px;border-radius:14px;text-align:center;background:var(--yc-raise);box-shadow:inset 0 0 0 1px var(--yc-line)}.ckc-g>div.on{box-shadow:inset 0 0 0 2px var(--yc-accent)}
-.ckc-g span{display:block;font-size:12.5px;color:var(--yc-mute)}.ckc-g b{display:block;margin-top:3px;font:700 14px var(--mono)}
+.ckc .ck-pill{margin-bottom:10px}.ckc .ck-flags{margin:0}.ckc .ck-none{margin:0}
 .ckc-say{margin:0 2px 10px;font-size:14px;line-height:1.45;color:var(--yc-mute)}
 .ckc-l{margin:0;padding:0;list-style:none}.ckc-l li{border-top:1px solid var(--yc-line)}.ckc-l li:first-child{border-top:0}
 .ckc-l button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;width:100%;padding:11px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -591,8 +587,7 @@ function facts(c,{quote=true,holders=true}={}){
  const d=el('dl','ck-facts'),add=(k,v)=>{const r=el('div');r.append(el('dt',null,k),el('dd',null,v??'—'));d.append(r)};
  const tr=t=>t&&fin(t.buys)&&fin(t.sells)?`${short(t.buys)} buys, ${short(t.sells)} sells`:null;
  if(quote)add('CoinGecko price',price(c.price_usd));
- if(quote)add('Your quote',!fin(c.quote_gap_pct)?null:Math.abs(c.quote_gap_pct)<0.05?'the same':`${pct(Math.abs(c.quote_gap_pct))} ${c.quote_gap_pct>0?'worse':'better'}, costs included`);
- if(quote)add('Price impact, est.',pct(c.impact_pct));
+ if(quote)add('Your quote',!fin(c.quote_gap_pct)?null:Math.abs(c.quote_gap_pct)<0.3?'about the same':`${pct(Math.abs(c.quote_gap_pct))} ${c.quote_gap_pct>0?'worse':'better'}, costs included`);
  add('Deepest pool',usd(c.liquidity_usd));
  add('Oldest pool',age(c.pool_age_days));
  add('24 h volume',usd(c.volume_24h_usd));
@@ -602,7 +597,7 @@ function facts(c,{quote=true,holders=true}={}){
  if(holders){add('Top 10 wallets hold',pct(c.top10_pct));add('Holders',fin(c.holders)?short(c.holders):null)}
  return d;
 }
-const METHOD='Price impact is an estimate: your size against the smaller side of the deepest pool, as if the whole trade went there, pool fees left out. Trades are from that pool.';
+const METHOD='Your quote is the real one for this size, set against CoinGecko’s price: fees and price impact are already in it. Pool and trade numbers are for its deepest pool against USDC, USDT or SOL.',TOKEN_METHOD='Pool and trade numbers are for its deepest pool against USDC, USDT or SOL. What a trade costs shows on a quote, where it is compared with CoinGecko’s price.';
 /** The basket card's section. `opened`: the Set of coins the person unfolded, kept across renders. */
 function quote(v,{opened=new Set(),open=null,onToggle=null}={}){
  const s=el('section','ck');s.dataset.role='check';s.setAttribute('aria-label','Coin check');
@@ -617,7 +612,7 @@ function quote(v,{opened=new Set(),open=null,onToggle=null}={}){
   d.ontoggle=()=>{if(d.open)opened.add(c.symbol);else opened.delete(c.symbol);onToggle?.()};
   const sum=el('summary'),top=el('div','ck-top');top.append(el('b',null,c.symbol),pill(c.level));
   const first=(Array.isArray(c.flags)?c.flags:[]).find(f=>typeof f?.text==='string'),bits=[];
-  if(!first){if(fin(c.liquidity_usd))bits.push(`${usd(c.liquidity_usd)} pool`);if(fin(c.impact_pct))bits.push(`impact ${pct(c.impact_pct)}`);if(fin(c.trades_24h?.traders))bits.push(traders(c.trades_24h.traders))}
+  if(!first){if(fin(c.liquidity_usd))bits.push(`${usd(c.liquidity_usd)} pool`);if(fin(c.quote_gap_pct))bits.push(Math.abs(c.quote_gap_pct)<0.3?'quote at market':`quote ${pct(Math.abs(c.quote_gap_pct))} ${c.quote_gap_pct>0?'worse':'better'}`);if(fin(c.trades_24h?.traders))bits.push(traders(c.trades_24h.traders))}
   sum.append(top,el('span','ck-line',first?`${first.text}${c.flags.length>1?` +${c.flags.length-1} more`:''}`:bits.length?bits.join(' · '):'CoinGecko has no numbers for this coin right now.'));
   d.append(sum);const f=flags(c);if(f)d.append(f);d.append(facts(c,{holders:c.symbol!=='SOL'}));
   if(c.page)d.append(link(`${c.symbol} on CoinGecko`,page(c.page),open));
@@ -627,8 +622,8 @@ function quote(v,{opened=new Set(),open=null,onToggle=null}={}){
  s.append(how,source(v.as_of,{open}));
  return s;
 }
-return {quote,facts,flags,pill,source,link,usd,pct,age,price,short,traders,METHOD,el,fin,levelOf};
-})(window),BUILD="7087069328592704132f2945de8c6b20207391f9";
+return {quote,facts,flags,pill,source,link,usd,pct,age,price,short,traders,TOKEN_METHOD,el,fin,levelOf};
+})(window),BUILD="769bce2675c10e9cbf9bbb77f2935ee378d1098a";
 const {el,fin}=C;
 const KEY='yeet/check',TOOL='yeet_check';
 const pending=new Map();let seq=0,host={call:false,open:false};
@@ -664,13 +659,10 @@ function token(v){
  t.append(n,p);c.append(t);
  const s=el('div','ck');s.append(C.pill(v.level));const f=C.flags(v);
  s.append(f??el('p','ck-none','None of these checks raised a flag. That doesn’t make it safe.'));c.append(s);
- const steps=(Array.isArray(v.impacts)?v.impacts:[]).filter(x=>fin(x?.usd));
- const sizes=fin(v.amount_usd)&&!steps.some(x=>x.usd===v.amount_usd)?[{usd:v.amount_usd,pct:v.impact_pct},...steps]:steps;
- if(sizes.length){const g=el('div','ckc-i');g.append(el('h3',null,'Estimated price impact'));const r=el('div','ckc-g');for(const x of sizes.sort((a,b)=>a.usd-b.usd).slice(0,4)){const b=el('div',x.usd===v.amount_usd?'on':null);b.append(el('span',null,`$${x.usd.toLocaleString('en-US')}`),el('b',null,C.pct(x.pct)??'—'));r.append(b)}g.append(r);c.append(g)}
  const facts=C.facts(v,{quote:false,holders:v.symbol!=='SOL'});
  if(v.recent&&fin(v.recent.largest_usd)){const d=el('div');d.append(el('dt',null,`Largest of last ${v.recent.count} trades`),el('dd',null,`${C.usd(v.recent.largest_usd)}${v.recent.largest_kind?` ${v.recent.largest_kind}`:''}`));facts.append(d)}
  c.append(facts);
- const how=el('details','ck-how');how.append(el('summary',null,'How this is worked out'),el('p',null,C.METHOD));how.open=opened.has('how');how.ontoggle=()=>{how.open?opened.add('how'):opened.delete('how');height()};
+ const how=el('details','ck-how');how.append(el('summary',null,'How this is worked out'),el('p',null,C.TOKEN_METHOD));how.open=opened.has('how');how.ontoggle=()=>{how.open?opened.add('how'):opened.delete('how');height()};
  c.append(how,C.source(v.as_of,{url:v.page,open}));return c;
 }
 function list(v){
@@ -692,7 +684,7 @@ function render(){
  if(!view)c=problem?say('Coin check',problem):el('div','yc waiting','Checking with CoinGecko…');
  else if(view.mode==='token')c=token(view);
  else if(Array.isArray(view.rows)&&view.rows.length)c=list(view);
- else if(view.mode==='not_found')c=say('No such token',`CoinGecko knows no Solana token called ${view.query??'that'}. Try its address.`);
+ else if(view.mode==='not_found')c=say('Not listed',`CoinGecko lists no Solana token for ${view.query??'that'}. It may still exist: try its address.`);
  else c=say('No check right now','CoinGecko didn’t answer. Trading on YEET is not affected.');
  if(view&&problem){const p=el('p','ckc-say',problem);p.setAttribute('role','alert');c.append(p)}
  if(back&&busy===null){const b=el('button','ckc-b','Back to the list');b.type='button';b.onclick=()=>{({view,mints}=back);back=null;problem=null;render()};c.append(b)}

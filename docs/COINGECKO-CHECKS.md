@@ -39,11 +39,8 @@ reads Solana through CoinGecko and sends no transaction.
 
 ## The numbers
 
-- **Price impact (estimate):** `d / (D + d)`, with `d` the size in USD and `D` the USD value of the smaller side of the
-  deepest pool against USDC, USDT or SOL: the loss on a constant-product pool (x*y=k) if the whole trade went there.
-  Pool fees are left out. Concentrated pools can do better or worse, and YEET's route need not use that pool.
-- **Quote against CoinGecko:** buy `amount_in / est_out / price - 1`; sell `1 - est_out_usd / amount_in / price`. All costs of
-  the route are in it.
+- **Quote against CoinGecko:** buy `amount_in / est_out / price - 1`; sell `1 - est_out_usd / amount_in / price`. It is the real quote for that size, so fees and
+  price impact are in it. Within 0.3% reads "about the same" (see the measurement below).
 - **Pool age:** the oldest of the token's top pools against USDC, USDT or SOL, not the token's own age.
 
 | Flag | Look closer | High risk |
@@ -52,7 +49,6 @@ reads Solana through CoinGecko and sends no transaction.
 | 24 h volume | under $10K | under $1K |
 | Wallets trading in that pool, 24 h | under 50 | under 10 |
 | Oldest pool | under 7 days | under 1 day |
-| Price impact at this size | 1% | 5% |
 | Quote worse than CoinGecko's price | 3% | 8% |
 | Ten largest wallets hold (exchanges and pools included) | 50% | 80% |
 | Fall in 24 h | 30% | 60% |
@@ -62,6 +58,20 @@ reads Solana through CoinGecko and sends no transaction.
 These limits are YEET's own choice (`core/checks/math.mjs` `LIMITS`), not CoinGecko's. "No red flag" means none was
 crossed, never that a coin is safe. Without pool data there is no verdict. A name that several tokens share gives a list
 sorted by traders, because a pool's liquidity alone is easy to fake.
+
+## Why no estimate, and what was measured
+
+An earlier build also estimated price impact from pool depth (`d / (D + d)`). On 15 December 2026, 17:14 ICT, it was compared
+with 28 live Jupiter quotes: USDC into SOL, WIF, BOME, TRUMP, PENGU, SPX and TURBO at $5, $25, $100 and $500.
+
+- Against the extra cost of size (the quote against a $1 quote of the same coin) the estimate was off by 0.025 points at
+  the median and 0.35 at most. It was too low in 15 of 28 and too high in 13, so it is not an upper limit either. It was removed.
+- The quote against CoinGecko's price, which is what the card shows, came out between -0.27% and +0.46% for the six liquid
+  coins. That spread is why a gap under 0.3% is not called better or worse. For TURBO, in a pool with $5.8K on its smaller side, it
+  showed the real cost of size: 0.04% at $5, 0.4% at $25, 1.7% at $100 and 8.0% at $500.
+
+These were Jupiter quotes. YEET's own quotes come from 1Click, which answered HTTP 521 each time it was tried (16:57 to 17:14 ICT), so the same
+comparison on YEET's quotes is still to be made.
 
 ## Switch
 

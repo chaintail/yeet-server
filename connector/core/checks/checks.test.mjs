@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cashPools,impactPct,quoteGapPct,legUsd,ageDays,assess,worst,WSOL} from './math.mjs';
+import {cashPools,quoteGapPct,ageDays,assess,worst,WSOL} from './math.mjs';
 import {createCoinGecko,checksOn} from './coingecko.mjs';
 import {createChecks,withCheck} from './checks.mjs';
 import {tradable} from '../coins.mjs';
@@ -14,18 +14,11 @@ const client=(over={})=>{const r=n=>async()=>({value:fx(n),at:AT});return {token
 const checks=(over)=>createChecks({entries:()=>tradable(),client:client(over),now:()=>AT});
 const proposal=(over={})=>({proposal_id:'p_abcdefghij0123456789',direction:'yeet',legs:[{symbol:'WIF',amount_in:'20',est_out:'187',est_out_usd:'19.46'}],...over});
 
-test('price impact is the constant-product loss, d/(D+d)',()=>{
- near(impactPct(100,9900),1);near(impactPct(1000,1000),50);
- // The same as swapping through x*y=k by hand: 500 into 10000 against 20000 coins at 0.5.
- const out=20000*500/(10000+500);near(impactPct(500,10000),(1-out*0.5/500)*100);
- for(const [a,b] of [[0,100],[-5,100],[100,0],[null,100],[100,null],['',100]])assert.equal(impactPct(a,b),null);
-});
 test('the quote against CoinGecko: a buy and a sale, worse is positive',()=>{
  near(quoteGapPct('yeet',{amount_in:'105',est_out:'100'},1),5);
  near(quoteGapPct('yeet',{amount_in:'95',est_out:'100'},1),-5);
  near(quoteGapPct('skeet',{amount_in:'100',est_out_usd:'97'},1),3);
  assert.equal(quoteGapPct('yeet',{amount_in:'5',est_out:'0'},1),null);assert.equal(quoteGapPct('yeet',{amount_in:'5',est_out:'5'},null),null);
- assert.equal(legUsd('yeet',{amount_in:'8'},2),8);assert.equal(legUsd('skeet',{amount_in:'8',est_out_usd:'15'},2),16);assert.equal(legUsd('skeet',{amount_in:'8',est_out_usd:'15'},null),15);
 });
 test('pools: only against USDC, USDT or SOL, deepest first, depth is the smaller side',()=>{
  const p=cashPools(fx('wif-token').included,WIF);
@@ -35,12 +28,11 @@ test('pools: only against USDC, USDT or SOL, deepest first, depth is the smaller
  assert.deepEqual(cashPools(null,WIF),[]);assert.deepEqual(cashPools([{}],WIF),[]);assert.deepEqual(cashPools(fx('wif-token').included,WSOL),[]);
  near(ageDays('2026-12-14T09:55:00Z',AT),1);assert.equal(ageDays('2027-01-01T00:00:00Z',AT),null);assert.equal(ageDays(null,AT),null);
 });
-const good={depth_usd:1e6,volume_24h_usd:1e6,age_days:400,h24:{traders:500},impact_pct:0.01,quote_gap_pct:1,change_24h_pct:1,top10_pct:20,can_mint:false,can_freeze:false,honeypot:null};
+const good={depth_usd:1e6,volume_24h_usd:1e6,age_days:400,h24:{traders:500},quote_gap_pct:1,change_24h_pct:1,top10_pct:20,can_mint:false,can_freeze:false,honeypot:null};
 test('flags at their limits; no pool data is never "clear"; missing data is named',()=>{
  assert.deepEqual(assess(good),{level:'clear',flags:[],missing:[]});
  const codes=o=>assess({...good,...o}).flags.map(f=>`${f.level}:${f.code}`);
  assert.deepEqual(codes({depth_usd:49_999}),['caution:THIN_POOL']);assert.deepEqual(codes({depth_usd:4_999}),['high:THIN_POOL']);
- assert.deepEqual(codes({impact_pct:1}),['caution:HIGH_IMPACT']);assert.deepEqual(codes({impact_pct:5}),['high:HIGH_IMPACT']);
  assert.deepEqual(codes({age_days:.5}),['high:NEW_POOL']);assert.deepEqual(codes({top10_pct:80}),['high:CONCENTRATED']);
  assert.deepEqual(codes({h24:{traders:3}}),['high:FEW_TRADERS']);assert.deepEqual(codes({change_24h_pct:-30}),['caution:FALLING']);
  assert.deepEqual(codes({quote_gap_pct:-9}),[],'a better quote is no flag');assert.deepEqual(codes({can_mint:true,quote_gap_pct:9}),['high:QUOTE_WORSE','caution:CAN_MINT'],'worst first');
@@ -52,7 +44,7 @@ test('a proposal: every number comes from the recorded answer',async()=>{
  const v=await checks().forProposal(proposal()),c=v.coins[0];
  assert.equal(v.status,'ready');assert.equal(v.source,'CoinGecko');assert.equal(v.as_of,'2026-12-15T09:55:00Z');
  assert.equal(c.price_usd,'0.104113');assert.equal(c.liquidity_usd,3050974.22);assert.equal(c.volume_24h_usd,536586.05);assert.equal(c.top10_pct,45);assert.equal(c.holders,264917);
- near(c.quote_gap_pct,(20/187/0.104112644-1)*100,.01);near(c.impact_pct,20/(1523772.88+20)*100,1e-4);
+ near(c.quote_gap_pct,(20/187/0.104112644-1)*100,.01);assert.doesNotMatch(JSON.stringify(v),/impact/,'no estimate beside a real quote');
  assert.doesNotMatch(JSON.stringify(v),/[1-9A-HJ-NP-Za-km-z]{32,44}/,'no address');
  const gone=await checks({token:async()=>null}).forProposal(proposal());assert.equal(gone.status,'missing');assert.equal(gone.coins[0].level,'unknown');
  const half=await checks({info:async()=>null}).forProposal(proposal());assert.deepEqual(half.coins[0].missing,['top holders','mint control','freeze control']);
@@ -73,8 +65,8 @@ test('the decorator never waits, never throws, and off it is not there',async()=
  await d({}, {accountId:'other'}, undefined, {params:{id:out.proposal_id},body:{}});assert.deepEqual(warmed.at(-1),[]);
 });
 test('look-up: a YEET symbol is that coin; a shared name is a list, most traders first; trending hides nothing',async()=>{
- const v=await checks().lookup({query:'$wif',amount_usd:25});
- assert.equal(v.mode,'token');assert.equal(v.on_yeet,true);assert.equal(v.address_hint,'EKpQ…zcjm');assert.equal(v.impacts.length,3);assert.equal(v.recent.count,5);
+ const v=await checks().lookup({query:'$wif'});
+ assert.equal(v.mode,'token');assert.equal(v.on_yeet,true);assert.equal(v.address_hint,'EKpQ…zcjm');assert.equal(v.recent.count,5);
  const t=await checks().lookup({trending:true});assert.equal(t.mode,'trending');assert.ok(t.rows.some(r=>r.symbol==='TWO'&&r.trades_24h.traders>0));
  const pool=(id,traders,liq)=>({attributes:{reserve_in_usd:String(liq),base_token_price_usd:'1',pool_created_at:'2026-01-01T00:00:00Z',transactions:{h24:{buys:1,sells:1,unique_traders:traders}}},relationships:{base_token:{data:{id:`solana_${id}`}},quote_token:{data:{id:`solana_${WSOL}`}}}});
  const A='A'.repeat(43),B='B'.repeat(43),tok=id=>({id:`solana_${id}`,type:'token',attributes:{symbol:'ZZZ',name:'Z'}});

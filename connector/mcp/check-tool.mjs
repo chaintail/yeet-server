@@ -16,8 +16,7 @@ const RULE='Never call a coin safe because of it, and never give advice.';
 
 /** One coin in a sentence for the model. Only YEET's own symbols and the server's own words. */
 function coinLine(c){
- const bits=[c.liquidity_usd!=null?`deepest pool ${usdText(c.liquidity_usd)}`:null,c.impact_pct!=null?`estimated price impact ${pctText(c.impact_pct)} at this size`:null,
-  c.quote_gap_pct==null?null:c.quote_gap_pct>=0?`quote ${pctText(c.quote_gap_pct)} worse than CoinGecko's price, costs included`:`quote ${pctText(-c.quote_gap_pct)} better than CoinGecko's price`].filter(Boolean);
+ const bits=[c.liquidity_usd!=null?`deepest pool ${usdText(c.liquidity_usd)}`:null,c.quote_gap_pct==null?null:Math.abs(c.quote_gap_pct)<0.3?"quote about the same as CoinGecko's price":c.quote_gap_pct>=0?`quote ${pctText(c.quote_gap_pct)} worse than CoinGecko's price, all costs and price impact included`:`quote ${pctText(-c.quote_gap_pct)} better than CoinGecko's price`].filter(Boolean);
  return `${c.symbol}: ${VERDICT[c.level]??VERDICT.unknown}${bits.length?` (${bits.join('; ')})`:''}.${c.flags.map(f=>` ${f.text}`).join('')}${c.missing.length?` Not available: ${c.missing.join(', ')}.`:''}`;
 }
 /** The text block beside a quote. The trade goes on whatever it says, and whatever goes wrong here. */
@@ -33,7 +32,7 @@ export function lookupText(v){
  if(v.mode==='quote')return 'The check for the quote in the card.';
  if(v.mode==='trending')return `Trending Solana pools on CoinGecko, read at ${time(v.as_of)}. Trending means traded a lot, not good. ${RULE} Names are the tokens' own. YEET trades only the rows with on_yeet true.`;
  if(v.mode==='matches')return `${v.exact?'Several Solana tokens use this name':'No token has exactly this name; these are the closest'}, most traded first (CoinGecko, read at ${time(v.as_of)}). Copies are common: ask which one they mean. They can pick it in the card or paste its address.`;
- if(v.mode==='not_found')return 'CoinGecko found no Solana token for this. Ask for the token’s address.';
+ if(v.mode==='not_found')return 'CoinGecko does not list a Solana token for this. That does not make it fake: say it is not listed, and ask for its address.';
  return 'CoinGecko did not answer just now. Say that the check is not available; trading is not affected.';
 }
 /** A look-up without its addresses (structuredContent), and the addresses for the card (_meta). */
@@ -49,10 +48,9 @@ function outputSchema(z){
   mode:z.enum(['token','quote','matches','trending','not_found','unavailable']),source:z.literal('CoinGecko'),as_of:t.describe('When CoinGecko answered (UTC).'),
   query:t.optional(),exact:z.boolean().optional(),rows:z.array(row).max(10).optional(),
   symbol:t.optional(),name:t.optional().describe('The token’s own name: third-party text.'),address_hint:z.string().optional(),on_yeet:z.boolean().optional(),page:t.optional(),
-  amount_usd:n.optional(),level:z.enum(['high','caution','clear','unknown']).optional().describe('clear: none of these checks raised a flag. It never means safe.'),
+  level:z.enum(['high','caution','clear','unknown']).optional().describe('clear: none of these checks raised a flag. It never means safe.'),
   flags:z.array(z.object({level:z.enum(['high','caution']),code:z.string(),text:z.string()}).strict()).optional(),missing:z.array(z.string()).optional(),
-  impact_pct:n.optional().describe('Estimated price impact of amount_usd in the deepest pool, in percent, pool fees left out.'),
-  impacts:z.array(z.object({usd:z.number(),pct:n}).strict()).optional(),price_usd:t.optional(),liquidity_usd:n.optional(),depth_usd:n.optional().describe('USD value of the smaller side of the deepest pool.'),
+  price_usd:t.optional(),liquidity_usd:n.optional(),depth_usd:n.optional().describe('USD value of the smaller side of the deepest pool.'),
   pool_against:t.optional(),volume_24h_usd:n.optional(),change_24h_pct:n.optional(),pool_age_days:n.optional(),trades_1h:trades.optional(),trades_24h:trades.optional(),
   top10_pct:n.optional(),holders:n.optional(),holders_at:t.optional(),can_mint:z.boolean().nullable().optional(),can_freeze:z.boolean().nullable().optional(),
   recent:z.object({count:z.number(),since:z.string(),last:z.string(),largest_usd:n,largest_kind:t}).strict().nullable().optional(),
@@ -64,10 +62,9 @@ export function registerCheckTool(server,{z,callCore,granted,hasScope,scope='yee
   _meta:{ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[]}},'openai/ui':{availableDisplayModes:['inline']},'openai/widgetDescription':'CoinGecko’s data about a Solana token or the trending pools. The card shows the numbers; do not repeat them all.','openai/widgetPrefersBorder':true,'openai/widgetCSP':{connect_domains:[],resource_domains:[],redirect_domains:['https://www.coingecko.com']}}}]}));
  const output=outputSchema(z);
  server.registerTool(CHECK_TOOL,{title:'Check a Solana token',
-  description:'Looks up one Solana token, or the trending Solana pools, in CoinGecko’s onchain data: liquidity, pool age, volume, trades, top holders, estimated price impact and any red flags. Read only; it trades nothing and gives no advice.',
+  description:'Looks up one Solana token, or the trending Solana pools, in CoinGecko’s onchain data: liquidity, pool age, volume, trades, top holders and any red flags. Read only; it trades nothing and gives no advice.',
   inputSchema:z.object({
    query:z.string().min(1).max(64).optional().describe('The token’s symbol, name or Solana address, as the person gave it. Leave out for the trending pools.'),
-   amount_usd:z.number().positive().max(1_000_000).optional().describe('Trade size in USD for the price impact, only if the person named one.'),
    trending:z.boolean().optional().describe('true: the trending Solana pools instead of one token.'),
    proposal_id:z.string().regex(/^p_[a-z0-9]{20}$/).optional().describe('Used by the YEET basket card only. Leave out.'),
    card_build:z.string().max(64).optional(),

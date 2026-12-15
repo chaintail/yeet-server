@@ -2,7 +2,7 @@
 // same look-up for any Solana token and for the trending pools (docs/COINGECKO-CHECKS.md).
 // It informs and nothing else: no trade path reads it, waits for it or is refused by it.
 import {cleanText,mintOf,priceString} from '../market.mjs';
-import {WSOL,CASH,num,round,cashPools,impactPct,quoteGapPct,legUsd,ageDays,assess,worst} from './math.mjs';
+import {WSOL,CASH,num,round,cashPools,quoteGapPct,ageDays,assess,worst} from './math.mjs';
 import {createCoinGecko} from './coingecko.mjs';
 const MINT=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const hint=m=>`${m.slice(0,4)}…${m.slice(-4)}`;
@@ -12,7 +12,6 @@ const usd=v=>{const n=num(v);return n!==null&&n>=0?round(n):null};
 const symbolText=v=>cleanText(String(v??'').replace(/^\$/,''),16);
 const nameText=v=>cleanText(v,48);
 const authority=v=>v==='no'||v===null?false:v==='yes'||(typeof v==='string'&&MINT.test(v))?true:null;
-export const LADDER=Object.freeze([25,100,500]);
 export const SOURCE='CoinGecko';
 
 export function createChecks({entries=()=>[],client=createCoinGecko(),now=Date.now}={}){
@@ -57,9 +56,9 @@ export function createChecks({entries=()=>[],client=createCoinGecko(),now=Date.n
    const e=bySymbol(leg.symbol),mint=e&&mintOf(e),major=e?.kind==='major';
    const f=mint?await facts(mint,{holders:!major}).catch(()=>null):null;
    if(!f)return {symbol:leg.symbol,level:'unknown',flags:[],missing:['everything: CoinGecko did not answer'],as_of:null};
-   const size=legUsd(p.direction,leg,f.price),impact=impactPct(size,f.depth_usd),gap=quoteGapPct(p.direction,leg,f.price);
-   return {symbol:leg.symbol,...assess({...f,impact_pct:impact,quote_gap_pct:gap},{major}),as_of:iso(f.at),page:f.page,
-    size_usd:round(size),impact_pct:round(impact,4),quote_gap_pct:round(gap),...shown(f)};
+   const gap=quoteGapPct(p.direction,leg,f.price);
+   return {symbol:leg.symbol,...assess({...f,quote_gap_pct:gap},{major}),as_of:iso(f.at),page:f.page,
+    quote_gap_pct:round(gap),...shown(f)};
   }));
   const read=coins.filter(c=>c.as_of);
   return {status:read.length===coins.length?'ready':read.length?'partial':'missing',source:SOURCE,as_of:read.map(c=>c.as_of).sort()[0]??null,level:worst(coins.map(c=>c.level)),coins};
@@ -91,33 +90,31 @@ export function createChecks({entries=()=>[],client=createCoinGecko(),now=Date.n
   if(!r)return {mode:'unavailable',source:SOURCE,as_of:null};
   return {mode:'trending',source:SOURCE,as_of:iso(r.at),rows:rows(r.value).slice(0,10)};
  }
- async function tokenView(mint,{amount=null}={}){
+ async function tokenView(mint){
   const e=byMint(mint),major=e?.kind==='major'||mint===WSOL;
   const [f,tr]=await Promise.all([facts(mint,{holders:!major}),client.trades(mint)]);
   if(!f)return null;
-  const impact=amount===null?undefined:impactPct(amount,f.depth_usd);
   const list=(Array.isArray(tr?.value?.data)?tr.value.data:[]).map(t=>t?.attributes).filter(t=>t&&t.is_anomalous!==true&&Number.isFinite(Date.parse(t.block_timestamp)));
   const big=list.reduce((m,t)=>(num(t.volume_in_usd)??0)>(num(m?.volume_in_usd)??0)?t:m,null);
   const times=list.map(t=>Date.parse(t.block_timestamp));
   return {mode:'token',source:SOURCE,as_of:iso(f.at),symbol:e?.symbol??f.symbol,name:e?.name??f.name,address_hint:hint(mint),on_yeet:!!e,page:f.page,
-   amount_usd:amount,...assess({...f,...(amount===null?{}:{impact_pct:impact})},{major}),impact_pct:amount===null?null:round(impact,4),
-   impacts:LADDER.map(v=>({usd:v,pct:round(impactPct(v,f.depth_usd),4)})),...shown(f),
+   ...assess(f,{major}),...shown(f),
    recent:times.length?{count:list.length,since:iso(Math.min(...times)),last:iso(Math.max(...times)),largest_usd:big?usd(big.volume_in_usd):null,largest_kind:big?.kind==='buy'||big?.kind==='sell'?big.kind:null}:null};
  }
- /** {query, amount_usd, trending} -> a view with a `mode`. A symbol YEET trades is always that coin; another symbol that
+ /** {query, trending} -> a view with a `mode`. A symbol YEET trades is always that coin; another symbol that
   * several tokens share answers the list, never a guess. */
- async function lookup({query=null,amount_usd:amount=null,trending:top=false}={}){
+ async function lookup({query=null,trending:top=false}={}){
   const none={mode:'unavailable',source:SOURCE,as_of:null};
   if(top||!query)return trending();
   const q=query.trim().replace(/^\$/,'');
-  if(MINT.test(q))return await tokenView(q,{amount})??{...none,mode:'not_found',query:hint(q)};
+  if(MINT.test(q))return await tokenView(q)??{...none,mode:'not_found',query:hint(q)};
   const own=bySymbol(q.toUpperCase());
-  if(own)return await tokenView(mintOf(own),{amount})??none;
+  if(own)return await tokenView(mintOf(own))??none;
   const r=await client.search(q);
   if(!r)return none;
   const key=s=>String(s??'').toLowerCase(),all=rows(r.value).sort((a,b)=>traders(b)-traders(a));
   const exact=all.filter(x=>key(x.symbol)===key(q)||key(x.name)===key(q));
-  if(exact.length===1)return await tokenView(exact[0].mint,{amount})??none;
+  if(exact.length===1)return await tokenView(exact[0].mint)??none;
   const list=(exact.length?exact:all).slice(0,8);
   if(!list.length)return {...none,mode:'not_found',as_of:iso(r.at),query:cleanText(q,40)};
   return {mode:'matches',source:SOURCE,as_of:iso(r.at),query:cleanText(q,40),exact:exact.length>0,rows:list};

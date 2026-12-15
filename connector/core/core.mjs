@@ -406,16 +406,16 @@ const lookups=new Map();
 const tooMany=id=>{const t=Date.now(),seen=(lookups.get(id)??[]).filter(x=>t-x<60_000);if(seen.length<10)seen.push(t);else return true;lookups.delete(id);lookups.set(id,seen);if(lookups.size>1000)lookups.delete(lookups.keys().next().value);return false};
 if(checksOn())app.post('/check',async(q,r)=>{
  if(q.role!=='mcp')return r.sendStatus(403);
- const b=q.body??{},amount=b.amount_usd??null;
+ const b=q.body??{};
  // The basket card asks for the check of its own quote, when the quote was ready first.
  if(b.proposal_id!==undefined){
   const p=typeof b.proposal_id==='string'?checkedQuotes.get(`${q.subject}:${b.proposal_id}`):null;
   if(!p)return r.json({mode:'unavailable',source:'CoinGecko',as_of:null});
   try{const v=await checks().forProposal(p);return r.json({mode:'quote',source:'CoinGecko',as_of:v.as_of,card_check:{...v,revision:p.revision}})}catch(e){log.error('check_failed',{error:String(e?.message??e).slice(0,200)});return unavailable(r)}
  }
- if((b.query!==undefined&&(typeof b.query!=='string'||!b.query.trim()||b.query.length>64))||(amount!==null&&(typeof amount!=='number'||!(amount>0)||amount>1_000_000))||(b.trending!==undefined&&typeof b.trending!=='boolean')){inputRejected(q,'yeet_check');return r.status(400).json(failure('INVALID_ARGUMENT'))}
+ if((b.query!==undefined&&(typeof b.query!=='string'||!b.query.trim()||b.query.length>64))||(b.trending!==undefined&&typeof b.trending!=='boolean')){inputRejected(q,'yeet_check');return r.status(400).json(failure('INVALID_ARGUMENT'))}
  if(tooMany(q.subject))return r.json({mode:'unavailable',source:'CoinGecko',as_of:null});
- try{r.json(await checks().lookup({query:b.query??null,amount_usd:amount,trending:b.trending===true}))}
+ try{r.json(await checks().lookup({query:b.query??null,trending:b.trending===true}))}
  catch(e){log.error('check_failed',{error:String(e?.message??e).slice(0,200)});unavailable(r)}
 });
 app.post('/proposals',trade('yeet_propose',coinCheck(basketCard(async(e,ctx,a)=>{
