@@ -1,9 +1,9 @@
 repo: chaintail/yeet-win
-branch: feat/yeet-check
-commit: 23f4aad4b0c250db6a0b41c31f47757214e04a7c
+branch: main
+commit: e2b0a1252eba86a53c755de0978debab44d2c597
 built: router kept unchanged from e2225ad (the rebuild was not taken: the trade path stays as deployed), widget (node build.mjs), signer (scripts/build-signer.mjs, esbuild 0.28.2, @privy-io/js-sdk-core 0.79.5, sha256 a4affb0c76ce)
 files:
   contracts/yeet-tools.json
-  widget/basket-v1.html check-v1.html coin-v1.html fund-v1.html home-v1.html leaderboard-v1.html lucky-v1.html overview-v1.html portfolio-v1.html receipt-v1.html referral-v1.html templates.json terms-v1.html wheel-v1.html yeet-signer.js 
+  widget/basket-v1.html check-v2.html coin-v1.html fund-v1.html home-v1.html leaderboard-v1.html lucky-v1.html overview-v1.html portfolio-v1.html receipt-v1.html referral-v1.html templates.json terms-v1.html wheel-v1.html yeet-signer.js 
   router/dist/src/**
   router/test/fixtures/*.json

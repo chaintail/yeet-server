@@ -521,52 +521,60 @@ h1{margin:0}
 .ck-how{border-top:1px solid var(--yc-line);padding:9px 2px 0}.ck-how summary{font-size:12.5px;color:var(--yc-mute)}.ck-how p{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--yc-mute)}
 .ck-src{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:10px 2px 0;font-size:12.5px;color:var(--yc-mute)}
 .ck-none{margin:0 2px;font-size:13.5px;line-height:1.4;color:var(--yc-mute)}
-/* Yeet Check: one verdict on top, the way out right under it, short rows that open. */
-.yk{--k:var(--yc-mute);--good:var(--mint);--warn:var(--ember);--bad:var(--rose);--up:var(--mint);--dn:var(--rose);overflow-wrap:anywhere}
-.gpt[data-theme=light] .yk{--good:#067A50;--warn:#A94A08;--bad:#C8204F;--up:#067A50;--dn:#C8204F}
-.yk .clear{--k:var(--good)}.yk .caution{--k:var(--warn)}.yk .high{--k:var(--bad)}.yk .unknown{--k:var(--yc-mute)}
-.yk .up{color:var(--up)}.yk .dn{color:var(--dn)}
-.yk svg{flex:none}
-.yk-h{display:flex;align-items:center;gap:8px;margin:0 2px 16px;font-size:13px;color:var(--yc-mute)}
-.yk-h b{display:flex;align-items:center;gap:6px;font-weight:800;font-stretch:75%;font-size:19px;line-height:1;color:var(--yc-fg)}
-.yk-h b svg{width:12px;height:17px;color:var(--volt)}.gpt[data-theme=light] .yk-h b svg{color:var(--ultra)}.yk-h span{margin-left:auto}
-.yk-v{margin:0 2px}
-.yk-s{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14.5px;color:var(--k)}.yk-s svg{width:18px;height:18px}
-.yk-v h1{margin:7px 0 8px;font-family:var(--disp);font-weight:800;font-stretch:75%;font-size:33px;line-height:1.02;letter-spacing:-.005em;text-wrap:balance}
-.yk-v p{font-size:15px;line-height:1.42;color:var(--yc-mute);text-wrap:pretty}
-/* The way out: $100 in, what comes back, and how much of the bar is left. */
-.yk-x{margin:16px 0 0;padding:14px;border-radius:18px;background:var(--yc-raise);box-shadow:inset 0 0 0 1px var(--yc-line)}
-.yk-x .n{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.yk-x .n div{min-width:0}.yk-x .n div + div{text-align:right}
-.yk-x small{display:block;font-size:12.5px;color:var(--yc-mute)}
-.yk-x b{display:block;margin-top:3px;font:800 25px/1 var(--mono);letter-spacing:-.03em;white-space:nowrap}.yk-x .back b{color:var(--k)}
-.yk-x .bar{height:8px;margin-top:12px;border-radius:8px;background:var(--yc-btn);overflow:hidden}
-.yk-x .bar i{display:block;height:100%;min-width:3px;border-radius:8px;background:var(--k);transform-origin:0 50%;animation:yk-drain 1.1s var(--ease-out) .25s backwards}
-@keyframes yk-drain{from{transform:scaleX(var(--from,1))}}
-.yk-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin:12px 2px 14px;font-size:14px}
-.yk-t strong{font-weight:700}.yk-t .p{text-align:right;font:600 13px/1.5 var(--mono);white-space:nowrap}
-.yk-t code{grid-column:1/-1;font:400 11.5px/1.5 var(--mono);color:var(--yc-mute);user-select:all;-webkit-user-select:all}
-.yk details{border-top:1px solid var(--yc-line)}
-.yk summary{display:flex;align-items:center;gap:11px;min-height:56px;padding:8px 2px;cursor:pointer;list-style:none;border-radius:8px}.yk summary::-webkit-details-marker{display:none}
-.yk summary>svg{width:19px;height:19px;color:var(--k)}.yk summary>svg.ch{width:16px;height:16px;color:var(--yc-mute);transition:transform .2s}.yk details[open]>summary>svg.ch{transform:rotate(180deg)}
-.yk summary>span{flex:1;min-width:0}.yk summary small{display:block;font-size:12.5px;line-height:1.35;color:var(--yc-mute)}.yk summary strong{display:block;font-weight:700;font-size:15.5px;line-height:1.3}
+
+.yk{--yc-bg:#17161C;--yc-fg:#F5F4F8;--yc-mute:#A9A6B4;--yc-line:rgba(255,255,255,.1);--yc-raise:#211F28;--yc-btn:#2C2A34;--good:#4FD6A0;--warn:#F5A05C;--bad:#FF7D9C;
+ container-type:inline-size;padding:18px;border-radius:26px;box-shadow:0 0 0 1px var(--yc-line);overflow-wrap:anywhere;font-size:15px;line-height:1.45}
+.gpt[data-theme=light] .yk{--yc-bg:#FFF;--yc-fg:#15131C;--yc-mute:#66626F;--yc-line:#E8E6EC;--yc-raise:#F5F4F7;--yc-btn:#E8E6EC;--good:#067A50;--warn:#9A4A0A;--bad:#BE1F4B}
+.yk svg{flex:none}.yk strong,.yk b{font-weight:700}
+.yk .up{color:var(--good)}.yk .dn{color:var(--bad)}
+.yk-h{display:flex;align-items:center;gap:8px;margin:0 2px 16px;font-size:13.5px;color:var(--yc-mute)}
+.yk-h b{display:flex;align-items:center;gap:7px;font-size:17px;line-height:1.2;letter-spacing:-.015em;color:var(--yc-fg)}
+.yk-h b svg{width:12px;height:17px;color:var(--volt)}.gpt[data-theme=light] .yk-h b svg{color:var(--ultra)}.yk-h>span{margin-left:auto}
+.yk-v{margin:0 2px}.yk-v h1{margin:0;font-weight:700;font-size:25px;line-height:1.16;letter-spacing:-.025em;text-wrap:balance}.yk-v p{margin-top:8px;color:var(--yc-mute);text-wrap:pretty}
+.yk-m{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.yk-s{display:flex;align-items:center;flex:none;font-weight:700}
+.yk-n{display:flex;gap:7px;min-width:0;font-size:13.5px;white-space:nowrap}.yk-n b{overflow:hidden;text-overflow:ellipsis}.yk-n span{flex:none;opacity:.86}
+.yk-x{white-space:nowrap}
+
+.yk-d>summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 2px;cursor:pointer;list-style:none;border-radius:10px}.yk-d>summary::-webkit-details-marker{display:none}
+.yk-d>summary>span{flex:1;min-width:0}.yk-d>summary strong,.yk-d>summary small{display:block}.yk-d>summary strong{font-size:16px;line-height:1.35}.yk-d>summary small{font-size:14px;color:var(--yc-mute)}
+.yk-d .ch{width:20px;height:20px;color:var(--yc-mute);transition:transform .2s}.yk-d[open]>summary .ch{transform:rotate(180deg)}
 .yk summary:focus-visible,.yk button:focus-visible,.yk a:focus-visible{outline:2px solid var(--yc-accent);outline-offset:2px}
-.yk-b{display:grid;gap:7px;padding:0 4px 15px 32px;font-size:14px;line-height:1.45;color:var(--yc-mute)}
-.yk-b code{font:400 11.5px/1.5 var(--mono);color:var(--yc-fg);user-select:all;-webkit-user-select:all}
-.yk-o{display:grid;gap:7px;margin-top:3px}.yk-o li{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;align-items:center;gap:9px;font:600 12px var(--mono)}
-.yk-o i{height:7px;border-radius:7px;background:var(--yc-btn);overflow:hidden}.yk-o i::after{content:"";display:block;height:100%;width:var(--w);min-width:2px;border-radius:7px;background:var(--yc-ultra)}.yk-o em{font-style:normal;text-align:right;color:var(--yc-fg)}
-.yk-c{display:grid;gap:8px}.yk-c b{color:var(--yc-fg)}.yk-c code{display:block}
-.yk-src{display:flex;justify-content:space-between;gap:12px}.yk-src time,.yk-src span{white-space:nowrap}
-.yk-a{display:grid;gap:9px;padding-top:15px;border-top:1px solid var(--yc-line)}
-.yk-a p{font-size:13.5px;line-height:1.4;color:var(--yc-mute);text-align:center}
-.yk .yk-f{margin:13px 2px 0;font-size:12.5px;line-height:1.45;color:var(--yc-mute);text-align:left}
-.yk a{color:var(--yc-fg);text-decoration:underline;text-decoration-color:var(--yc-mute);text-underline-offset:3px}
-.yk-l li{border-top:1px solid var(--yc-line)}.yk-l{margin-top:12px}
-.yk-l button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;width:100%;min-height:56px;padding:11px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.yk-l button:disabled{cursor:default}
-.yk-l .a{display:flex;align-items:baseline;gap:8px;min-width:0}.yk-l .a strong{font-weight:800;font-stretch:75%;font-size:18px}.yk-l .a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--yc-mute)}
-.yk-l .z{text-align:right;font:600 12.5px var(--mono)}.yk-l .z span{margin-left:8px}.yk-l .m{grid-column:1/-1;font-size:12.5px;color:var(--yc-mute)}
-.yk-w{display:flex;align-items:center;gap:12px;min-height:56px;margin:0 2px;font-size:15px;color:var(--yc-mute)}.yk-w i{width:17px;height:17px;border-radius:50%;border:2.5px solid var(--yc-btn);border-top-color:var(--yc-accent);animation:yk-turn .8s linear infinite}@keyframes yk-turn{to{transform:rotate(1turn)}}
+.yk-t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;margin:2px 0 6px;padding:13px 15px;border-radius:16px;background:var(--yc-raise);font-size:14.5px}.yk-t>div{min-width:0}
+.yk code{font-family:inherit;font-size:12px;letter-spacing:-.015em;line-height:1.5;user-select:all;-webkit-user-select:all}.yk-t code{flex-basis:100%;color:var(--yc-mute)}
+.yk-r{display:flex;gap:12px;padding:16px 2px;border-top:1px solid var(--yc-line)}.yk-t + .yk-r{border-top:0}
+.yk-r>svg{width:20px;height:20px;margin-top:1px;color:var(--yc-mute)}.yk-r.high>svg{color:var(--bad)}.yk-r.caution>svg{color:var(--warn)}.yk-r.clear>svg{color:var(--good)}
+.yk-b{flex:1;min-width:0;display:grid;gap:5px;font-size:14px;color:var(--yc-mute)}.yk-b small{font-size:14px;line-height:1.4}.yk-b strong{margin-top:-4px;font-size:16px;line-height:1.35;color:var(--yc-fg)}.yk-b strong:first-child{margin-top:0}
+.yk-b code{color:var(--yc-fg)}
+.yk-o{display:grid;gap:7px;margin-top:5px;font-size:13px}.yk-o li{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;align-items:center;gap:10px}
+.yk-o i{height:4px;border-radius:4px;background:var(--yc-btn);overflow:hidden}.yk-o i::after{content:"";display:block;height:100%;width:var(--w);min-width:2px;border-radius:4px;background:var(--yc-mute)}.yk-o em{font-style:normal;text-align:right;color:var(--yc-fg)}
+.yk-c{display:grid;gap:4px;margin-top:3px}.yk-c b{color:var(--yc-fg)}.yk-c code{display:block}
+.yk-src{display:flex;justify-content:space-between;gap:12px}.yk-src time{white-space:nowrap}
+
+.yk-a{padding-top:4px}.yk-a p{padding:15px 2px 3px;border-top:1px solid var(--yc-line);font-size:15px;color:var(--yc-fg)}
+.yk .btn{font-stretch:100%;font-weight:700;letter-spacing:-.01em}.yk .btn.yeet{--fs:18px;height:auto;min-height:56px;padding:10px 16px;border-radius:16px;white-space:normal;background:var(--volt);box-shadow:none;animation:none}
+.yk .btn.yeet::after,.yk .btn.yeet::before{display:none}.yk .btn.cta .bl,.yk .btn.cta .ic{animation:none}.yk .btn .bl{align-items:center;gap:8px}.yk .btn.yeet .ic{width:13px;height:18px}
+.yk .yk-f,.yk .ck-src{margin:14px 2px 0;font-size:12.5px;line-height:1.5;color:var(--yc-mute)}
+.yk a{white-space:nowrap;color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+
+.yk-l{margin-top:12px}.yk-l li{border-top:1px solid var(--yc-line)}
+.yk-l button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:60px;padding:12px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.yk-l button:disabled{cursor:default}
+.yk-l .a{display:flex;align-items:baseline;gap:8px;min-width:0}.yk-l .a strong{flex:none;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}.yk-l .a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--yc-mute)}
+.yk-l .z{text-align:right;font-size:14px}.yk-l .z span{margin-left:8px}.yk-l .m{grid-column:1/-1;font-size:13px;color:var(--yc-mute)}
+.yk-w{display:flex;align-items:center;gap:12px;min-height:56px;margin:0 2px;color:var(--yc-mute)}.yk-w i{width:17px;height:17px;border-radius:50%;border:2.5px solid var(--yc-btn);border-top-color:var(--yc-accent);animation:yk-turn .8s linear infinite}@keyframes yk-turn{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.yk *{animation:none!important;transition:none!important}}
+@container(max-width:335px){.yk code{font-size:11px}}
+
+.yk .yk-v.high,.yk .yk-v.caution,.yk .yk-v.clear,.yk .yk-v.unknown{margin:0;padding:20px;border-radius:22px;color:#fff;background:linear-gradient(155deg,var(--p1),var(--p2))}
+.yk .high{--p1:#C22A50;--p2:#75102F}.yk .caution{--p1:#A9560F;--p2:#683105}.yk .clear{--p1:#0E7A57;--p2:#073F2E}.yk .unknown{--p1:#5F5A70;--p2:#393546}
+.yk .yk-s{gap:10px;font-size:16px}.yk .yk-s svg{width:36px;height:36px;padding:8px;border-radius:50%;background:rgba(255,255,255,.17)}
+.yk .yk-v .yk-m + h1{margin-top:22px;font-size:26px;line-height:1.16;letter-spacing:-.035em}.yk .yk-v .yk-m + h1.long{font-size:23px}
+.yk .yk-v .yk-p{margin-top:10px;font-size:16px;color:rgba(255,255,255,.92)}
+.yk .yk-v .yk-x{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.24);color:#fff;font-size:20px;line-height:1.2;letter-spacing:-.015em}
+.yk .yk-x b{font-size:29px;letter-spacing:-.03em}.yk .yk-v .yk-x.lead b{font-size:44px}
+.yk .yk-v h1.sr + .yk-p{margin-top:20px}.yk .yk-d{margin-top:8px}
+@container(min-width:460px){.yk .yk-v.high,.yk .yk-v.caution,.yk .yk-v.clear,.yk .yk-v.unknown{padding:26px}.yk .yk-v .yk-m + h1{font-size:35px}.yk .yk-v .yk-m + h1.long{font-size:29px}.yk .yk-x b{font-size:35px}}
+@container(max-width:335px){.yk .yk-v .yk-m + h1{font-size:24px}.yk .yk-v .yk-m + h1.long{font-size:21px}}
 </style></head><body class="gpt" data-theme="dark" data-view="check">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <symbol id="i-bolt" viewBox="0 0 20 28"><path d="M12.6 0 0 16.2h7.4L5.6 28 20 10.6h-7.6z" fill="currentColor"/></symbol>
@@ -657,7 +665,7 @@ function quote(v,{opened=new Set(),open=null,onToggle=null}={}){
  return s;
 }
 return {quote,facts,flags,pill,source,link,usd,pct,age,price,short,traders,TOKEN_METHOD,el,fin,levelOf};
-})(window),BUILD="23f4aad4b0c250db6a0b41c31f47757214e04a7c";
+})(window),BUILD="e2b0a1252eba86a53c755de0978debab44d2c597";
 const {el,fin}=C;
 const KEY='yeet/check',TOOL='yeet_check',MINT=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const pending=new Map();let seq=0,host={call:false,open:false,message:false};
@@ -686,7 +694,7 @@ async function pick(id,address){
  catch{problem='That look-up didn’t go through. Try again in a moment.'}
  busy=null;render();
 }
-const PATHS={clear:'m5 12.5 4.5 4.5L19 7.5',caution:'M12 4 2.8 20h18.4L12 4Zm0 6v4.5m0 2.6v.1',high:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-3.2 5.8 6.4 6.4m0-6.4-6.4 6.4',unknown:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-2.3 6.6a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.2.9-1.2 1.6m0 2.9v.1',info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8.1v.1',down:'m6 9 6 6 6-6'};
+const PATHS={clear:'m5 12.5 4.5 4.5L19 7.5',caution:'M12 4 2.8 20h18.4L12 4Zm0 6v4.5m0 2.6v.1',high:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-3.2 5.8 6.4 6.4m0-6.4-6.4 6.4',unknown:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-2.3 6.6a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.2.9-1.2 1.6m0 2.9v.1',x:'m6 6 12 12M18 6 6 18',ask:'M8.4 8.2a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.7 1.3-1.7 2.4m0 4.1v.1',info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8.1v.1',down:'m6 9 6 6 6-6'};
 const NS='http://www.w3.org/2000/svg';
 const svg=(box,kids,cls)=>{const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',box);s.setAttribute('aria-hidden','true');if(cls)s.setAttribute('class',cls);s.append(kids);return s};
 const icon=(name,cls)=>{const p=document.createElementNS(NS,'path');for(const [k,v] of Object.entries({d:PATHS[name],fill:'none',stroke:'currentColor','stroke-width':'2.1','stroke-linecap':'round','stroke-linejoin':'round'}))p.setAttribute(k,v);return svg('0 0 24 24',p,cls)};
@@ -695,17 +703,16 @@ const card=note=>{const c=el('section','yc yk'),h=el('div','yk-h'),b=el('b');b.a
 const signed=v=>!fin(v)?null:`${v>0?'+':v<0?'−':''}${C.pct(Math.abs(v))}`;
 const dollars=v=>`$${v>=1000?C.short(v):v.toFixed(Number.isInteger(v)?0:2)}`;
 const list=(v,max)=>(Array.isArray(v)?v:[]).slice(0,max);
-function fold(id,level,small,big,body){
- const d=el('details',C.levelOf(level));d.dataset.row=id;d.open=opened.has(id);d.ontoggle=()=>{if(d.open)opened.add(id);else opened.delete(id);height()};
- const s=el('summary'),t=el('span');if(small)t.append(el('small',null,small));t.append(el('strong',null,big));s.append(icon(id==='sources'?'info':C.levelOf(level)),t,icon('down','ch'));
- const b=el('div','yk-b');b.append(...body.filter(Boolean));d.append(s,b);return d;
+/** One check, opened: the question, the answer, and everything found behind it. */
+function finding(id,level,question,answer,body){
+ const k=C.levelOf(level),s=el('section',`yk-r ${k}`),t=el('div','yk-b');s.dataset.row=id;
+ if(question)t.append(el('small',null,question));t.append(el('strong',null,answer),...body.filter(Boolean));s.append(icon(id==='sources'?'info':k),t);return s;
 }
-/** $100 in, what comes back, and a bar of what is left of it. */
+/** $100 in, what comes back: the one number of the card. */
 function exit(x){
- const b=el('div','yk-x'),lost=fin(x.back_usd)?1-x.back_usd/x.spent_usd:1;b.classList.add(lost>=.3?'high':lost>=.05?'caution':'clear');b.dataset.role='exit';
- const n=el('div','n'),side=(cls,label,value)=>{const d=el('div',cls);d.append(el('small',null,label),el('b',null,value));return d};
- n.append(side(null,x.kind==='sell_only'?'Worth of it sold':'You put in',dollars(x.spent_usd)),side('back','You get back',fin(x.back_usd)?dollars(x.back_usd):'No offer'));
- const bar=el('div','bar'),i=el('i'),left=fin(x.back_usd)?Math.min(1,Math.max(0,x.back_usd/x.spent_usd)):0;i.style.width=`${(left*100).toFixed(1)}%`;i.style.setProperty('--from',String(Math.min(200,1/Math.max(left,.005))));bar.append(i);b.append(n,bar);return b;
+ const back=fin(x.back_usd)?dollars(x.back_usd):'No offer',lost=fin(x.back_usd)?1-x.back_usd/x.spent_usd:1,b=el('p','yk-x'),o=el('span','out');
+ b.classList.add(lost>=.3?'high':lost>=.05?'caution':'clear');b.dataset.role='exit';b.style.setProperty('--len',String(Math.max(5,back.length)));
+ o.append(el('b',null,back),fin(x.back_usd)?' back':'');b.append(el('span','in',`${dollars(x.spent_usd)} ${x.kind==='sell_only'?'sold':'in'}`),' ',o);return b;
 }
 function holders(v){
  const o=el('ol','yk-o');for(const h of list(v.top_holders,5)){if(!fin(h?.pct))continue;const li=el('li'),i=el('i');i.style.setProperty('--w',`${Math.min(100,h.pct)}%`);li.append(el('span',null,h.label??h.address_hint??''),i,el('em',null,C.pct(h.pct)));o.append(li)}
@@ -732,19 +739,29 @@ function actions(v){
 const clock=iso=>{const t=typeof iso==='string'?new Date(iso):null;if(!t||Number.isNaN(t.getTime()))return '';try{return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(t)}catch{return iso.slice(11,16)}};
 function sources(v){
  const line=(name,at)=>{const p=el('div','yk-src');p.append(typeof name==='string'?el('span',null,name):name,el('time',null,clock(at)));return p};
- return fold('sources','unknown',null,'Sources and times',[line(C.link('CoinGecko',v.page??'',open),v.as_of),fin(v.exit?.spent_usd)?line('Jupiter, test quotes',v.exit.as_of):null,v.power?line('Solana, the token’s record',v.checked_at):null,
+ return finding('sources','unknown',null,'Sources and times',[line(C.link('CoinGecko',v.page??'',open),v.as_of),fin(v.exit?.spent_usd)?line('Jupiter, test quotes',v.exit.as_of):null,v.power?line('Solana, the token’s record',v.checked_at):null,
   el('p',null,'A test quote buys $100 of the coin and sells it straight back, on paper. Pools and exchanges count as wallets. The limit behind each flag is YEET’s own choice.')]);
 }
+const MORE=/\s*((?:One more thing|\d+ more things) to look at) below\.$/;
+function checks(v,more){
+ const rows=list(v.rows,8).filter(r=>typeof r?.question==='string'),n=l=>rows.filter(r=>l.includes(C.levelOf(r.level))).length,flagged=n(['high','caution']),empty=n(['unknown']);
+ const d=el('details','yk-d'),s=el('summary'),t=el('span');d.dataset.role='checks';d.open=opened.has('checks');d.ontoggle=()=>{if(d.open)opened.add('checks');else opened.delete('checks');height()};
+ t.append(el('strong',null,rows.some(r=>r.id==='notice')?'CoinGecko’s note and all checks':'See all checks'),' ',el('small',null,more??(flagged?`${flagged} raised a flag`:empty?`${empty} came up empty`:'None raised a flag')));s.append(t,icon('down','ch'));
+ const id=el('div','yk-t'),n1=el('div'),p=el('div','p'),price=C.price(v.price_usd);n1.append(el('strong',null,v.symbol??'Token'),v.name&&v.name!==v.symbol?` ${v.name}`:'');
+ if(price)p.append(price);if(price&&fin(v.change_24h_pct))p.append(' ',el('span',v.change_24h_pct<0?'dn':'up',signed(v.change_24h_pct)));
+ id.append(n1,p);if(mint(meta.address))id.append(el('code',null,meta.address));d.append(s,id);
+ for(const r of rows)d.append(finding(r.id,r.level,r.question,r.answer,[list(r.details,8).length?el('p',null,list(r.details,8).join(' ')):null,...(r.id==='holders'?[holders(v)]:[]),...(r.id==='real'?others(v):[])]));
+ d.append(sources(v));return d;
+}
 function token(v){
- const c=card(),level=C.levelOf(v.level),top=el('div',`yk-v ${level}`),st=el('div','yk-s');
- st.append(icon(level),el('span',null,v.status??''));st.dataset.role='status';top.append(st,el('h1',null,v.headline??''),el('p',null,v.summary??''));c.append(top);
- if(v.exit&&fin(v.exit.spent_usd))c.append(exit(v.exit));
- const t=el('div','yk-t'),n=el('div'),p=el('div','p');n.append(el('strong',null,v.symbol??'Token'),v.name&&v.name!==v.symbol?` ${v.name}`:'');
- const price=C.price(v.price_usd);if(price)p.append(price);if(price&&fin(v.change_24h_pct)){p.append(' ',el('span',v.change_24h_pct<0?'dn':'up',signed(v.change_24h_pct)))}
- t.append(n,p);if(mint(meta.address))t.append(el('code',null,meta.address));c.append(t);
- for(const r of list(v.rows,8)){if(typeof r?.question!=='string')continue;
-  c.append(fold(r.id,r.level,r.question,r.answer,[...list(r.details,8).map(x=>el('p',null,x)),...(r.id==='holders'?[holders(v)]:[]),...(r.id==='real'?others(v):[])]))}
- c.append(sources(v));const a=actions(v);if(a)c.append(a);
+ const c=card(),level=C.levelOf(v.level),summary=typeof v.summary==='string'?v.summary:'',more=MORE.exec(summary)?.[1]??null;
+ const top=el('div',`yk-v ${level}`),st=el('div','yk-s'),who=el('div','yk-n'),h=el('h1',null,v.headline??''),x=v.exit&&fin(v.exit.spent_usd)?exit(v.exit):null,say=summary.replace(MORE,'');
+ st.append(icon({high:'x',unknown:'ask'}[level]??level),el('span',null,v.status??''));st.dataset.role='status';who.append(el('b',null,v.symbol??'Token'),' ',el('span',null,v.address_hint??''));
+ if((v.headline??'').length>56)h.classList.add('long');
+ if(x&&/^Put in \$[\d.,]+, get back /.test(v.headline??'')){h.className='sr';x.classList.add('lead')}
+ const p=say?el('p','yk-p',say):null,mark=el('div','yk-m');mark.append(st,who);
+ top.append(mark,h);if(p)top.append(p);if(x)top.append(x);c.append(top);
+ c.append(checks(v,more));const a=actions(v);if(a)c.append(a);
  const f=el('p','yk-f');f.append('This is what we found, not a promise. Meme coins can go to zero. ',C.link('Data powered by CoinGecko',v.page??'',open),'.');f.dataset.role='ck-source';c.append(f);return c;
 }
 function picks(v){
