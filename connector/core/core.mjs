@@ -6,7 +6,9 @@ import {createWalletEnsurer,walletSetupConfig,walletSetupMessage} from './trade/
 import express from 'express';
 import {introspectBearer,validatePrincipal} from '#shared/introspection.mjs';
 import {secret,equal,read,write,port,TEST,DEV_APP_ID,AS} from '#shared/common.mjs';
-import {coins,coin,symbolOf} from './coins.mjs';
+import {coins,coin,symbolOf,tradable} from './coins.mjs';
+import {createChecks,withCheck} from './checks/checks.mjs';
+import {createCoinGecko,checksOn} from './checks/coingecko.mjs';
 import {unavailable,failure,withUserMessage} from './failure.mjs';
 import {tradeEngine,onTradeSettled,agentService} from './trade/runtime.mjs';
 import {agentRouteOn} from '#shared/agent-route.mjs';
@@ -191,6 +193,7 @@ export const ROUTE_SCOPES=Object.freeze([
  ['POST',/^\/lucky\/spin$/,'yeet:write'],
  ['POST',/^\/username$/,'yeet:write'],
  ...(AGENT_ON?AGENT_ROUTE_SCOPES:[]),
+ ...(checksOn()?[['POST',/^\/check$/,'yeet:read']]:[]),
 ]);
 export const routeScope=(method,path)=>ROUTE_SCOPES.find(([m,p])=>m===method&&p.test(path))?.[2]??null;
 app.use((q,r,next)=>{if(q.role==='mcp'){const needed=routeScope(q.method,q.path);if(!needed||!hasScope(q.principal.scopes,needed))return r.sendStatus(403)}next()});
@@ -393,16 +396,32 @@ app.get('/fund',trade('yeet_fund',async(e,ctx)=>{
 // lucky_id (optional): the caller's own lucky wheel, spun today, else INVALID_ARGUMENT. The proposal is linked to it;
 // the bonus is decided when the trade settles (lucky.settle), since yeet_quote can still change coins and amount.
 // Without YEET_P2 the lucky tools are not registered and lucky_id is ignored.
-app.post('/proposals',trade('yeet_propose',basketCard(async(e,ctx,a)=>{
+// The CoinGecko check (checks/, docs/COINGECKO-CHECKS.md): on only with YEET_COINGECKO_CHECKS=on and a key. It adds the
+// card-only `card_check` to the three answers that carry a quote and the read-only POST /check; off, nothing changes.
+let checkService;
+const checks=()=>checkService??=createChecks({entries:()=>tradable(),client:createCoinGecko({log:e=>log.warn('check_read_failed',e)})});
+const coinCheck=withCheck({on:checksOn,checks});
+// At most 10 look-ups a minute per account: one person cannot use up the calls the checks on quotes need.
+const lookups=new Map();
+const tooMany=id=>{const t=Date.now(),seen=(lookups.get(id)??[]).filter(x=>t-x<60_000);if(seen.length<10)seen.push(t);else return true;lookups.delete(id);lookups.set(id,seen);if(lookups.size>1000)lookups.delete(lookups.keys().next().value);return false};
+if(checksOn())app.post('/check',async(q,r)=>{
+ if(q.role!=='mcp')return r.sendStatus(403);
+ const b=q.body??{},amount=b.amount_usd??null;
+ if((b.query!==undefined&&(typeof b.query!=='string'||!b.query.trim()||b.query.length>64))||(amount!==null&&(typeof amount!=='number'||!(amount>0)||amount>1_000_000))||(b.trending!==undefined&&typeof b.trending!=='boolean')){inputRejected(q,'yeet_check');return r.status(400).json(failure('INVALID_ARGUMENT'))}
+ if(tooMany(q.subject))return r.json({mode:'unavailable',source:'CoinGecko',as_of:null});
+ try{r.json(await checks().lookup({query:b.query??null,amount_usd:amount,trending:b.trending===true}))}
+ catch(e){log.error('check_failed',{error:String(e?.message??e).slice(0,200)});unavailable(r)}
+});
+app.post('/proposals',trade('yeet_propose',coinCheck(basketCard(async(e,ctx,a)=>{
  if(a.lucky_id===undefined)return e.propose(ctx,a);
  if(!p2On()){const {lucky_id:_,...rest}=a;return e.propose(ctx,rest)}
  xpRuntime().lucky.check(ctx.accountId,a.lucky_id);
  const out=await e.propose(ctx,a);
  xpRuntime().lucky.link(ctx.accountId,a.lucky_id,out.proposal_id);
  return out;
-})));
-app.post('/proposals/skeet',trade('skeet_propose',basketCard((e,ctx,a)=>e.skeet(ctx,a))));
-app.post('/proposals/:id/quote',trade(null,basketCard((e,ctx,_a,q)=>{const a=inputs.yeet_quote.safeParse({...q.body,proposal_id:q.params.id});if(!a.success)throw Object.assign(Error('INVALID_ARGUMENT'),{name:'TradeError',code:'INVALID_ARGUMENT'});return e.quote(ctx,a.data)})));
+}))));
+app.post('/proposals/skeet',trade('skeet_propose',coinCheck(basketCard((e,ctx,a)=>e.skeet(ctx,a)))));
+app.post('/proposals/:id/quote',trade(null,coinCheck(basketCard((e,ctx,_a,q)=>{const a=inputs.yeet_quote.safeParse({...q.body,proposal_id:q.params.id});if(!a.success)throw Object.assign(Error('INVALID_ARGUMENT'),{name:'TradeError',code:'INVALID_ARGUMENT'});return e.quote(ctx,a.data)}))));
 app.post('/trades',trade('execute_trade',hintOnly((e,ctx,a)=>e.execute(ctx,a))));
 // submit_trade_signature: bytes the person's own wallet signed for one leg (pipeline.submit checks and sponsors them).
 // A trade an agent prepared for the person (owner account mode) takes its signature on the agent route only.

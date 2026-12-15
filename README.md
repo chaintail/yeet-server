@@ -18,6 +18,13 @@ wallet: `chatgpt.yeet.win` (sign-in server, core and the plugin endpoint) and `m
   and 58 tests that check the deployed wording are skipped: `core/ledger-route/deposit-rpc.test.mjs` (1), `core/pipeline/funding.test.mjs` (2), `core/xp/connector.test.mjs` (1), `core/xp/stamps.test.mjs` (1), `mcp/scripts/coin-test.mjs` (1), `mcp/scripts/dual-contract-test.mjs` (1), `mcp/scripts/guidance-test.mjs` (27), `mcp/scripts/how-it-works-test.mjs` (1), `mcp/scripts/refresh-test.mjs` (6), `mcp/scripts/routing-test.mjs` (5), `mcp/scripts/sdk-registration-test.mjs` (2), `mcp/scripts/signing-meta-test.mjs` (1), `mcp/scripts/terms-test.mjs` (8), `test/acceptance.test.mjs` (1). Left out of the run: `core/xp/connector.test.mjs`, `mcp/scripts/descriptions-overlay-test.mjs`.
 - **Licence.** All rights reserved, Chaintail Labs Inc., see [LICENSE](LICENSE).
 
+## CoinGecko check
+
+Before every buy or sell the card shows CoinGecko's onchain data on each coin (liquidity, pool age, volume, trades, top
+holders, the quote against its price, estimated price impact) and the flags it raises. `yeet_check` looks up any Solana
+token or the trending pools. Read only, off by default, and never in the way of a trade. What was built from 1 December, the endpoints, the formulas, the
+limits and the switch: [docs/COINGECKO-CHECKS.md](docs/COINGECKO-CHECKS.md).
+
 ## Origin
 
 Port of the Folio connector from `stock-app` `origin/dev` (0e4002821) `research/folio-mcp/current`, following
@@ -164,7 +171,7 @@ the next `up -d` that recreates the containers. Read them with (`--since` is the
   `YEET_SIGNER` (`delegated` | `custodial`), `YEET_GAS_WALLET_ID`, `YEET_SOL_FEE_PAYER_ID`, `BASE_RPC_URL`,
   `SOLANA_RPC_URL`, `ONECLICK_JWT`, `YEET_LIVE` (`1` to execute), `YEET_KILL_SWITCH`, `YEET_MAX_TRADE_USDC` (25),
   `YEET_DAILY_CAP_USDC` (50), `YEET_MIN_LEG_USDC` (3), `YEET_MAX_COST_BPS` (800), `YEET_MAX_ACCOUNTS` (200), `YEET_BETA_USER_CAP` (unset: no beta cap),
-  `YEET_P2` (`1` turns XP on), `YEET_XP_SECRET` (spin draw key, 16+ characters), `YEET_REQUOTE_TOLERANCE_BPS` (50),
+  `YEET_P2` (`1` turns XP on), `YEET_XP_SECRET` (spin draw key, 16+ characters), `YEET_COINGECKO_CHECKS` (`on`; also the connector's), `COINGECKO_API_KEY`, `YEET_REQUOTE_TOLERANCE_BPS` (50),
   `YEET_CODE_MINT_LIMIT` (20), `YEET_TRACK_MAX_HOURS` (24), `YEET_BALANCE_TOLERANCE_BPS` (100),
   `YEET_STUCK_AFTER_MINUTES` (30), `STATE_DIR`.
 - Operator scripts: `YEET_POLICY_ADMIN_QUORUM_ID` (policy-create.mjs), `TRADE_DB` (trade-alerts.mjs).

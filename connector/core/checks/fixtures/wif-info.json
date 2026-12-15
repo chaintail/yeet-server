@@ -1,0 +1,65 @@
+{
+ "data": {
+  "id": "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  "type": "token",
+  "attributes": {
+   "address": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+   "name": "dogwifhat",
+   "symbol": "$WIF",
+   "decimals": 6,
+   "image_url": "https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428",
+   "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/33566/thumb/dogwifhat.jpg?1702499428",
+    "small": "https://coin-images.coingecko.com/coins/images/33566/small/dogwifhat.jpg?1702499428",
+    "large": "https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": "dogwifcoin",
+   "websites": [
+    "https://dogwifcoin.org",
+    "https://dogwifhat.us"
+   ],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": "dogwifcoin",
+   "twitter_handle": "dogwifcoin",
+   "description": null,
+   "gt_score": 86.49350649350649,
+   "gt_score_details": {
+    "pool": 100,
+    "transaction": 80,
+    "creation": 100,
+    "info": 100,
+    "holders": 75
+   },
+   "gt_verified": true,
+   "categories": [
+    "With Something",
+    "Dog",
+    "Animal"
+   ],
+   "gt_category_ids": [
+    "with-something",
+    "dog",
+    "animal"
+   ],
+   "holders": {
+    "count": 264917,
+    "distribution_percentage": {
+     "top_10": "45.0138",
+     "11_20": "11.4036",
+     "21_40": "13.7774",
+     "rest": "29.8052"
+    },
+    "last_updated": "2026-12-15T09:53:33Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": "7VqapKveFwLGkup5hycheaLLkmkrfS83yLp5r8L4A7ET",
+   "developer_holding_percentage": "0.0"
+  }
+ }
+}

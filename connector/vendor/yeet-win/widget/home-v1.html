@@ -1312,9 +1312,10 @@ function verifySpin(result, expect = {}, weights = WEIGHTS) {
 }
 
 return {verifySpin,verify,outcome,commitmentOf,WEIGHTS,FAIR_VERSION};})(); // packages/fair/fair.mjs: the fair wheel's check, run in the card (views with the daily wheel; null elsewhere)
+const Check=(()=>null)(window); // src/check-panel.js: CoinGecko's check beside a quote (views with a basket; null elsewhere)
 const SIGNING=(()=>null)(null);   // src/trade-signing.js over src/vendor/wallet-request.mjs
 const signerCfg={"app_id":null,"script":null,"page":null};  // {app_id,script,page}: build-time; a result's _meta['yeet/signer'] overrides
-const BUILD="9f70e0ef635f360112192454d9d395d582cd2040";     // the yeet-win commit this template was built from; null for a local build
+const BUILD="2e9fbb4a0931977da65a84a3be99a4679c84b9b9";     // the yeet-win commit this template was built from; null for a local build
 const APP={"manage_url":"https://chatgpt.com/plugins?directoryTab=personal","refresh_label":"Refresh YEET in ChatGPT","refresh_steps":"open YEET there, select Refresh, then start a new chat"};         // {manage_url,refresh_label,refresh_steps}: where the person refreshes the app in ChatGPT
 const CONFIRM_KEY='yeet/confirm',SIGNER_KEY='yeet/signer',BUILD_KEY='yeet/build',FAILURE_KEY='yeet/failure';
 const POLL_MS=5000,POLL_MAX=360,SKEW_MS=2000,MAX_PARTS=99,AMOUNT_MAX=25,MORE_USDC='5';
@@ -1512,6 +1513,13 @@ function kindOf(d){
  if(Number.isInteger(d.xp_won))return 'spin';
  return null;
 }
+let checkOf=null;const checkOpen=new Set();
+function takeCheck(p,meta){const v=meta?.['yeet/check'];checkOf=v&&typeof v==='object'?{key:`${p.proposal_id}:${p.revision}`,v}:checkOf?.key===`${p.proposal_id}:${p.revision}`?checkOf:null}
+function checkPanel(key){
+ if(!Check||checkOf?.key!==key)return null;
+ try{const open=async(e,url)=>{if(!host.canOpen&&typeof window.openai?.openExternal!=='function')return;e.preventDefault();try{await openLink(url)}catch{/* the link stays a link */}};
+  return mark(Check.quote(checkOf.v,{opened:checkOpen,open,onToggle:reportHeight}),'check')}catch{return null}
+}
 function takeConfirm(p,meta){
  const c=meta?.[CONFIRM_KEY];const key=`${p.proposal_id}:${p.revision}`;
  const expires=typeof c?.expires_at==='string'?Date.parse(c.expires_at):NaN;
@@ -1541,7 +1549,7 @@ function show(data,meta){
   if(cur&&cur.proposal_id===data.proposal_id&&data.revision<cur.revision)return;
   if(state.trade_id&&state.proposal_id===data.proposal_id){current={kind:'receipt',data:{trade_id:state.trade_id,direction:data.direction,status:'submitted',legs:[]}};render();poll(0);return}
   if(previewing===data.proposal_id){peek=data.proposal_id;previewing=null}else if(peek!==data.proposal_id)peek=null;
-  takeConfirm(data,meta);keepRoster(data);if(!hold){draft=null;amountDraft=null}inlineError=null;
+  takeConfirm(data,meta);takeCheck(data,meta);keepRoster(data);if(!hold){draft=null;amountDraft=null}inlineError=null;
   if(TRADE.key!==`${data.proposal_id}:${data.revision}`&&!busy){TRADE.phase='idle';TRADE.key=null}
  }
  if(kind==='receipt'&&data.status==='requote_required'&&data.requote){note='The price moved. This is the new quote.';return show(data.requote,meta)}
@@ -2226,6 +2234,7 @@ function renderBasket(p){
    if(skeet){const legs=p.legs.slice(0,5);if(legs.length&&legs.every(l=>typeof l?.min_out==='string'&&DECIMAL.test(l.min_out)&&Number(l.min_out)>0))bits.push(`At least ${usdFmt.format(legs.reduce((a,l)=>a+Number(l.min_out),0))}`)}
    bits.push(`Cost ${pct(t.cost_pct)??'—'}`,`Lands in ${landsIn(t.time_estimate_s).replace(/^Usually/,'usually').replace(/^About/,'about')}`);
    const q=mark(el('p','fine qline',bits.join(' · ')),'quote',true);q.dataset.role='quote';if((p.warnings||[]).includes('COST_HIGH'))q.classList.add('high');c.append(q)}
+  const check=TRADE.phase==='idle'&&!signin?checkPanel(key):null;if(check)c.append(check);
   const live=canTap(p)&&!short;
   if(signin&&TRADE.key===key)c.append(signinBox());
   else if(live&&canCall()&&signerCfg.script&&!signerP)loadSigner().then(s=>s?.session()).catch(()=>{});
