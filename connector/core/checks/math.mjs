@@ -51,13 +51,15 @@ export const LIMITS=Object.freeze({
  quote_gap_pct:[3,8],           // at or above
  top10_pct:[50,80],             // at or above
  drop_24h_pct:[30,60],          // at or above, as a fall
+ round_trip_pct:[5,30],         // at or above: what $100 loses on the way in and straight back out (Yeet Check only)
+ creator_pct:[10,30],           // at or above: what the creator's own wallet still holds (Yeet Check only)
 });
-const below=(v,[a,b])=>v===null?null:v<b?'high':v<a?'caution':null;
-const above=(v,[a,b])=>v===null?null:v>=b?'high':v>=a?'caution':null;
+export const below=(v,[a,b])=>v===null?null:v<b?'high':v<a?'caution':null;
+export const above=(v,[a,b])=>v===null?null:v>=b?'high':v>=a?'caution':null;
 const dollars=n=>n>=1e9?`$${round(n/1e9,1)}B`:n>=1e6?`$${round(n/1e6,1)}M`:n>=1e3?`$${round(n/1e3,n<1e4?1:0)}K`:`$${Math.round(n)}`;
 export const usdText=n=>n===null?null:dollars(n);
 export const pctText=n=>n===null?null:n>0&&n<0.01?'under 0.01%':`${round(n,n<0.1?2:n<10?1:0)}%`;
-const ageText=d=>d<1?`${Math.max(1,Math.round(d*24))} h`:`${Math.floor(d)} day${Math.floor(d)===1?'':'s'}`;
+export const ageText=d=>d<1?`${Math.max(1,Math.round(d*24))} h`:`${Math.floor(d)} day${Math.floor(d)===1?'':'s'}`;
 /**
  * facts -> {level, flags, missing}. level: high | caution | clear | unknown. `clear` means only that no limit above was
  * crossed. Without pool data there is no verdict (unknown), whatever else is known. `missing` names what could not be read.
@@ -71,7 +73,7 @@ export function assess(f,{major=false}={}){
  const vol=need(f.volume_24h_usd,'24 h volume');
  add(below(vol,LIMITS.volume_24h_usd),'LOW_VOLUME',vol===null?'':`Little trading: ${dollars(vol)} in 24 hours.`);
  const traders=need(f.h24?.traders,'number of traders');
- add(below(traders,LIMITS.traders_24h),'FEW_TRADERS',traders===null?'':`Only ${traders} wallet${traders===1?'':'s'} traded in its deepest pool in 24 hours.`);
+ add(below(traders,LIMITS.traders_24h),'FEW_TRADERS',traders===null?'':traders===0?'Nobody traded in its deepest pool in 24 hours.':`Only ${traders} wallet${traders===1?'':'s'} traded in its deepest pool in 24 hours.`);
  const age=need(f.age_days,'pool age');
  add(below(age,LIMITS.age_days),'NEW_POOL',age===null?'':`New: its oldest pool we found is ${ageText(age)} old.`);
  if(f.quote_gap_pct!==undefined){const g=need(f.quote_gap_pct,'price comparison');add(above(g,LIMITS.quote_gap_pct),'QUOTE_WORSE',g===null?'':`Your quote is ${pctText(g)} worse than CoinGecko's price, costs included.`)}

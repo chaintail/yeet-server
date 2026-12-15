@@ -62,8 +62,8 @@ const TOOLS={
 };
 /** The CoinGecko check for agents (docs/COINGECKO-CHECKS.md), registered only with YEET_COINGECKO_CHECKS=on. Read only. */
 const CHECK_TOOLS={
- agent_check:['Check a Solana token','CoinGecko\'s onchain data on one Solana token, the trending Solana pools, or one of your quotes: liquidity, pool age, volume, trades, top holders, and the flags they raise; for a quote also its price against CoinGecko\'s. Read only, no advice, and never a promise that a token is safe. Look before you yeet. When you show the data, show its time and attribution.',
-  {query:z.string().min(1).max(64).optional().describe('Symbol, name or Solana address of any token. Several tokens can share a name: the answer is then a list with addresses.'),trending:z.boolean().optional().describe('true: the trending Solana pools.'),quote_id:z.string().regex(/^p_[a-z0-9]{20}$/).optional().describe('One of your quotes whose coingecko_check was pending.')},a=>['/agent/check',a],'yeet:read',true],
+ agent_check:['Yeet Check','Look before you yeet. One verdict on any Solana token, with CoinGecko at its core: is it the coin CoinGecko lists or a copy of one, what $100 gets back if sold again at once, who controls the supply, who holds it, liquidity, age and volume, and CoinGecko\'s notices. Call it before you buy a coin you were handed, with the address, the link or the whole message. Also the trending Solana pools, and the check of one of your quotes. Read only, no advice, and never a promise that a token is safe. When you show the data, show its time and attribution.',
+  {query:z.string().min(1).max(2000).optional().describe('A Solana token address, a link to a token or its pool, a ticker, or the message that has one in it. When several unknown tokens share a name, the answer is a list with addresses.'),trending:z.boolean().optional().describe('true: the trending Solana pools.'),quote_id:z.string().regex(/^p_[a-z0-9]{20}$/).optional().describe('One of your quotes whose coingecko_check was pending.')},a=>['/agent/check',a],'yeet:read',true],
 };
 export const AGENT_TOOL_NAMES=Object.freeze(Object.keys(TOOLS));
 
