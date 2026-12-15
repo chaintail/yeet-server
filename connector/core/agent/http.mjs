@@ -3,6 +3,7 @@
 // answer is plain JSON; a refusal is {error, message, retryable, ...}.
 import {wrongRoute} from '#shared/agent-route.mjs';
 import {OP_ID,AgentError} from './agents.mjs';
+import {agentView} from '../checks/checks.mjs';
 import {log as slog,safeClientId} from '#shared/log.mjs';
 
 /** The default for `log` (one JSON line per event): through the shared logger (shared/log.mjs). */
@@ -21,6 +22,8 @@ export const AGENT_ROUTE_SCOPES=Object.freeze([
  ['POST',/^\/agent\/return$/,'yeet:write'],
  ['POST',/^\/agent\/prepare$/,'yeet:prepare'],
  ['POST',/^\/agent\/submit$/,'yeet:prepare'],
+ // Mounted only with the CoinGecko check on (docs/COINGECKO-CHECKS.md).
+ ['POST',/^\/agent\/check$/,'yeet:read'],
 ]);
 const isAgentPath=path=>path.startsWith('/agent/');
 const RETRYABLE=new Set(['TEMPORARILY_UNAVAILABLE','REQUEST_EXPIRED','REQUOTE_REQUIRED']);
@@ -35,8 +38,9 @@ export function routeGuard(q,r,next){
  next();
 }
 
-/** The routes. agents(): the agent service (createAgents); terms(subject): {accepted, page_url?}. */
-export function mountAgentRoutes(app,{agents,terms,log=sharedLine}){
+/** The routes. agents(): the agent service (createAgents); terms(subject): {accepted, page_url?}; check: the CoinGecko
+ * check ({answer, quote}), left out when it is off. */
+export function mountAgentRoutes(app,{agents,terms,check=null,log=sharedLine}){
  const handler=(fn,{needsTerms=true}={})=>async(q,r)=>{
   if(q.role!=='mcp')return r.sendStatus(403);
   r.set('Cache-Control','no-store');
@@ -72,7 +76,13 @@ export function mountAgentRoutes(app,{agents,terms,log=sharedLine}){
  app.post('/agent/positions',handler((a,s,c,b)=>a.positions(s,c,acct(b))));
  app.post('/agent/status',handler((a,s,c,b)=>{if(typeof b.trade_id!=='string'||!/^t_[a-z0-9]{20}$/.test(b.trade_id))throw new AgentError('INVALID_ARGUMENT','trade_id is a t_ id from prepare or submit.',400);return a.status(s,c,{trade_id:b.trade_id,...acct(b)})}));
  app.post('/agent/register',handler((a,s,c,b)=>a.register(s,c,{public_key:b.public_key,budget_usdc:b.budget_usdc})));
- app.post('/agent/quote',handler((a,s,c,b)=>a.quote(s,c,{side:b.side,coins:b.coins,amount_usdc:b.amount_usdc,percent:b.percent,...acct(b)})));
+ const quoteFor=(a,s,c,b)=>a.quote(s,c,{side:b.side,coins:b.coins,amount_usdc:b.amount_usdc,percent:b.percent,...acct(b)});
+ app.post('/agent/quote',handler((a,s,c,b)=>check?check.quote(s,b.coins,()=>quoteFor(a,s,c,b)):quoteFor(a,s,c,b)));
+ if(check)app.post('/agent/check',handler(async(_a,s,_c,b)=>{
+  const v=await check.answer(s,b.quote_id!==undefined?{proposal_id:b.quote_id}:{query:b.query,trending:b.trending});
+  if(!v)throw new AgentError('INVALID_ARGUMENT','query is a symbol, a name or a Solana token address; or pass trending true, or quote_id.',400);
+  return agentView(v);
+ }));
  app.post('/agent/prepare',handler((a,s,c,b)=>a.prepare(s,c,{quote_id:b.quote_id,revision:b.revision,...acct(b)})));
  app.post('/agent/submit',handler((a,s,c,b)=>a.submit(s,c,{request_id:b.request_id,signature:b.signature,...acct(b)})));
  app.post('/agent/return',handler((a,s,c,b)=>a.returnBudget(s,c,acct(b))));

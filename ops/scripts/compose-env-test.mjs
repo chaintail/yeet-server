@@ -54,7 +54,7 @@ function readNames(dirs) {
 const IN_IMAGE = ["LISTEN_HOST", "SECRETS_DIR", "AS_PORT", "ADMIN_PORT", "CONNECTOR_PORT", "CORE_PORT", "TRADE_DB", "NODE_ENV", "YEET_SERVER_COMMIT"];
 // Secret values: only from /var/lib/yeet-connector/config/<role>.env (env_file), never in compose.
 const SECRETS = {
-  core: ["PRIVY_APP_SECRET", "YEET_PRIVY_AUTHORIZATION_KEY", "ONECLICK_JWT", "YEET_XP_SECRET"],
+  core: ["PRIVY_APP_SECRET", "YEET_PRIVY_AUTHORIZATION_KEY", "ONECLICK_JWT", "YEET_XP_SECRET", "COINGECKO_API_KEY"],
   as: [],
   mcp: [],
 };
@@ -86,6 +86,9 @@ for (const name of ["YEET_LEDGER_DEPOSIT_NETWORKS", "YEET_LEDGER_DEPOSIT_STAGES"
   assert.ok(env.core.has(name), `core gets ${name}`);
   assert.ok(!env.as.has(name) && !env.mcp.has(name), `${name} is the core's alone`);
 }
+// The CoinGecko key is the core's alone, from its env_file; the switch reaches the two services that read it.
+for (const role of Object.keys(roles)) assert.ok(!env[role].has("COINGECKO_API_KEY"), `${role}: COINGECKO_API_KEY is never in a compose environment block`);
+for (const role of ["core", "mcp"]) assert.ok(env[role].has("YEET_COINGECKO_CHECKS"), `${role} gets YEET_COINGECKO_CHECKS`);
 // The sanctions geoblock (shared/region.mjs) runs on the sign-in server and the connector, with the proxy trust it needs.
 for (const role of ["as", "mcp"]) for (const name of ["YEET_GEOBLOCK", "YEET_GEOBLOCK_COUNTRIES", "TRUST_PROXY"]) assert.ok(env[role].has(name), `${role} gets ${name}`);
 // Card signing: the connector names the public Privy app id in trade results; the sign-in server serves the page.

@@ -11,6 +11,7 @@ import {refreshGuidance} from './guidance.mjs';
 import {hasScope} from '#scope-catalog';
 import {log as slog,instrumentToolCalls} from '#shared/log.mjs';
 import {withLinkToken} from '#shared/link-token.mjs';
+import {CHECK_META_KEY,checkText,checkToolOn,registerCheckTool} from './check-tool.mjs';
 /**
  * The card's signer for one result. The trade page address is handed out only bound to the account (the core's
  * signed hint on it); with no hint the card gets the signer without a page address, never an unbound one.
@@ -162,6 +163,8 @@ for(const t of TOOLS)if(!t.route)throw Error(`No core route for contract tool ${
 /** Results that carry `_meta['yeet/signer']` (CARD-SIGNING.md section 2.3a): the overview (its card checks the device
  * sign-in and shows the sign-in when needed), the proposals the card trades from and the trade answers it follows. Card-only, like the confirm code; never in structuredContent or content. */
 export const SIGNER_TOOLS=new Set(['yeet_propose','yeet_quote','skeet_propose','execute_trade','submit_trade_signature','trade_status']);
+/** The answers with a quote: they can carry the core's `card_check`. */
+const CHECKED_TOOLS=new Set(['yeet_propose','yeet_quote','skeet_propose']);
 /** The default for createMcpServer's `log` (one JSON line per event): through the shared logger. */
 const sharedLine=line=>{try{const {event,...fields}=JSON.parse(line);slog.info(event,fields)}catch{}};
 /** toolsVersions: {current, past} (refresh.mjs TOOLS_VERSIONS, the contract's); log: one JSON line per event. */
@@ -222,7 +225,9 @@ export function createMcpServer({token,callCore,env=process.env,staleness=proces
     const deposit=name==='yeet_fund'&&isObject?depositMeta(result.card_deposit):undefined;
     // The coin card's chart points: card only (they would only make the model's result longer).
     const chart=CHART_META_KEY&&isObject?chartMeta(result.card_chart):undefined;
-    const shown=isObject?Object.fromEntries(Object.entries(result).filter(([k])=>k!=='confirm'&&k!=='guidance'&&k!=='card_account'&&k!=='card_hint'&&k!=='card_deposit'&&k!=='card_chart'&&(!listed||listed.has(k)))):result;
+    // The CoinGecko check beside a quote (check-tool.mjs): the card draws it, the model reads one text block. Never in structuredContent.
+    const check=CHECKED_TOOLS.has(name)&&checkToolOn(env)&&isObject&&result.card_check&&typeof result.card_check==='object'?result.card_check:undefined;
+    const shown=isObject?Object.fromEntries(Object.entries(result).filter(([k])=>k!=='confirm'&&k!=='guidance'&&k!=='card_account'&&k!=='card_hint'&&k!=='card_deposit'&&k!=='card_chart'&&k!=='card_check'&&(!listed||listed.has(k)))):result;
     
     const data=name==='yeet_fund'&&isObject&&(args.method==='crypto'||args.method==='card')?{...shown,method:args.method}:shown;
     // A sign request of a kind the pinned contract does not list yet (the ledger route's near_intent,
@@ -241,7 +246,7 @@ export function createMcpServer({token,callCore,env=process.env,staleness=proces
     if(!parsed.success){slog.error('output_rejected',{tool:name,issues:parsed.error.issues.slice(0,4).map(i=>({path:i.path.join('.'),code:i.code,message:String(i.message).slice(0,80)}))});return toolError({error:'TEMPORARILY_UNAVAILABLE'},ctx,{tool:name});}
     const text=TEXT[name]?TEXT[name](name==='yeet_fund'?parsed.data:result,name==='yeet_fund'?deposit?.networks:undefined):JSON.stringify(parsed.data);
     // Card only: the server's card build, so a card built from another commit can tell it is stale.
-    const cardMeta={[BUILD_META_KEY]:staleness.build,...(confirm?{[CONFIRM_META_KEY]:confirm}:{}),...(account?{[ACCOUNT_META_KEY]:account}:{}),...(deposit?{[DEPOSIT_META_KEY]:deposit}:{}),...(chart?{[CHART_META_KEY]:chart}:{}),...(signer&&SIGNER_TOOLS.has(name)?{[SIGNER_META_KEY]:boundSigner(signer,hint)}:{})};
+    const cardMeta={[BUILD_META_KEY]:staleness.build,...(confirm?{[CONFIRM_META_KEY]:confirm}:{}),...(account?{[ACCOUNT_META_KEY]:account}:{}),...(deposit?{[DEPOSIT_META_KEY]:deposit}:{}),...(chart?{[CHART_META_KEY]:chart}:{}),...(check?{[CHECK_META_KEY]:check}:{}),...(signer&&SIGNER_TOOLS.has(name)?{[SIGNER_META_KEY]:boundSigner(signer,hint)}:{})};
     // The one-sentence tools (spin, lucky wheel) carry the guidance as a second text block; JSON text already has it.
     // The style reminder (guidance.mjs STYLED): its own text block after the guidance, on read-type results only.
     // Text only, never structuredContent: the output schemas are closed and stay as they are.
@@ -251,11 +256,12 @@ export function createMcpServer({token,callCore,env=process.env,staleness=proces
     // the guidance.
     const update=tellRefresh&&isObject?updateNote():undefined;
     const ui=isObject?uiFor(name,data,ctx):undefined;
-    const content=[{type:'text',text},...(update?[{type:'text',text:update}]:[]),...(TEXT[name]&&parsed.data.guidance?[{type:'text',text:parsed.data.guidance}]:[]),...(ui?[{type:'text',text:ui}]:[]),...(style?[{type:'text',text:style}]:[])];
+    const content=[{type:'text',text},...(update?[{type:'text',text:update}]:[]),...(TEXT[name]&&parsed.data.guidance?[{type:'text',text:parsed.data.guidance}]:[]),...(ui?[{type:'text',text:ui}]:[]),...(style?[{type:'text',text:style}]:[]),...(check?[{type:'text',text:checkText(check)}]:[])];
     return {structuredContent:parsed.data,...(Object.keys(cardMeta).length?{_meta:cardMeta}:{}),content};
    }catch(e){return toolError(e,ctx,{tool:name})}
   });
  }
+ if(checkToolOn(env))registerCheckTool(server,{z,callCore,granted:token.scope?.split(' ')??[],hasScope,cardMeta:{[BUILD_META_KEY]:staleness.build}});
  // One tool_call line per tools/call, at dispatch (shared/log.mjs): also the calls the SDK refuses before a handler.
  instrumentToolCalls(server,{endpoint:'chatgpt',token});
  return server;

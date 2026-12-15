@@ -6,7 +6,9 @@ import {createWalletEnsurer,walletSetupConfig,walletSetupMessage} from './trade/
 import express from 'express';
 import {introspectBearer,validatePrincipal} from '#shared/introspection.mjs';
 import {secret,equal,read,write,port,TEST,DEV_APP_ID,AS} from '#shared/common.mjs';
-import {coins,coin,symbolOf} from './coins.mjs';
+import {coins,coin,symbolOf,tradable} from './coins.mjs';
+import {createChecks,withCheck,withAgentCheck} from './checks/checks.mjs';
+import {createCoinGecko,checksOn} from './checks/coingecko.mjs';
 import {unavailable,failure,withUserMessage} from './failure.mjs';
 import {tradeEngine,onTradeSettled,agentService} from './trade/runtime.mjs';
 import {agentRouteOn} from '#shared/agent-route.mjs';
@@ -191,6 +193,7 @@ export const ROUTE_SCOPES=Object.freeze([
  ['POST',/^\/lucky\/spin$/,'yeet:write'],
  ['POST',/^\/username$/,'yeet:write'],
  ...(AGENT_ON?AGENT_ROUTE_SCOPES:[]),
+ ...(checksOn()?[['POST',/^\/check$/,'yeet:read']]:[]),
 ]);
 export const routeScope=(method,path)=>ROUTE_SCOPES.find(([m,p])=>m===method&&p.test(path))?.[2]??null;
 app.use((q,r,next)=>{if(q.role==='mcp'){const needed=routeScope(q.method,q.path);if(!needed||!hasScope(q.principal.scopes,needed))return r.sendStatus(403)}next()});
@@ -198,7 +201,7 @@ app.use((q,r,next)=>{if(q.role==='mcp'){const needed=routeScope(q.method,q.path)
 // themselves and say so in a sentence the agent can relay. The signing page's two calls for a budget link (a_...) answer
 // before the trade page's.
 if(AGENT_ON){
- mountAgentRoutes(app,{agents:agentService,terms:subject=>termsOf(subject)});
+ mountAgentRoutes(app,{agents:agentService,terms:subject=>termsOf(subject),...(checksOn()?{check:{answer:(subject,b)=>checkAnswer(subject,b),quote:(subject,coins,run)=>agentQuoteCheck(subject,coins,run)}}:{})});
  mountAgentPageRoutes(app,{agents:agentService,refusal:(e,q,r)=>{
   if(e?.name==='TradeError'){log.warn('sign_page_refused',{route:q.route?.path,code:e.code,detail:String(e.detail??'').slice(0,200)});
    return r.status(CODE_STATUS[e.code]??409).json(typeof e.userMessage==='string'?{...failure(e.code),message:e.userMessage}:failure(e.code))}
@@ -393,16 +396,41 @@ app.get('/fund',trade('yeet_fund',async(e,ctx)=>{
 // lucky_id (optional): the caller's own lucky wheel, spun today, else INVALID_ARGUMENT. The proposal is linked to it;
 // the bonus is decided when the trade settles (lucky.settle), since yeet_quote can still change coins and amount.
 // Without YEET_P2 the lucky tools are not registered and lucky_id is ignored.
-app.post('/proposals',trade('yeet_propose',basketCard(async(e,ctx,a)=>{
+// The CoinGecko check (checks/, docs/COINGECKO-CHECKS.md): on only with YEET_COINGECKO_CHECKS=on and a key. It adds the
+// card-only `card_check` to the three answers that carry a quote and the read-only POST /check; off, nothing changes.
+let checkService;
+const checks=()=>checkService??=createChecks({entries:()=>tradable(),client:createCoinGecko({log:e=>log.warn('check_read_failed',e)})});
+const checkedQuotes=new Map(),coinCheck=withCheck({on:checksOn,checks,remember:checkedQuotes}),agentQuoteCheck=withAgentCheck({on:checksOn,checks,remember:checkedQuotes});
+// At most 10 look-ups a minute per account: one person cannot use up the calls the checks on quotes need.
+const lookups=new Map();
+const tooMany=id=>{const t=Date.now(),seen=(lookups.get(id)??[]).filter(x=>t-x<60_000);if(seen.length<10)seen.push(t);else return true;lookups.delete(id);lookups.set(id,seen);if(lookups.size>1000)lookups.delete(lookups.keys().next().value);return false};
+/** One look-up or the check of one of the account's own quotes, for both hosts. Null: an input it does not take. */
+async function checkAnswer(subject,b={}){
+ const none={mode:'unavailable',source:'CoinGecko',as_of:null};
+ // The check of its own quote, when the quote was ready first (the basket card, or an agent).
+ if(b.proposal_id!==undefined){
+  const p=typeof b.proposal_id==='string'?checkedQuotes.get(`${subject}:${b.proposal_id}`):null;
+  if(!p)return none;
+  const v=await checks().forProposal(p);return {mode:'quote',source:'CoinGecko',as_of:v.as_of,card_check:{...v,revision:p.revision}};
+ }
+ if((b.query!==undefined&&(typeof b.query!=='string'||!b.query.trim()||b.query.length>64))||(b.trending!==undefined&&typeof b.trending!=='boolean'))return null;
+ return tooMany(subject)?none:checks().lookup({query:b.query??null,trending:b.trending===true});
+}
+if(checksOn())app.post('/check',async(q,r)=>{
+ if(q.role!=='mcp')return r.sendStatus(403);
+ try{const v=await checkAnswer(q.subject,q.body??{});if(v)return r.json(v);inputRejected(q,'yeet_check');r.status(400).json(failure('INVALID_ARGUMENT'))}
+ catch(e){log.error('check_failed',{error:String(e?.message??e).slice(0,200)});unavailable(r)}
+});
+app.post('/proposals',trade('yeet_propose',coinCheck(basketCard(async(e,ctx,a)=>{
  if(a.lucky_id===undefined)return e.propose(ctx,a);
  if(!p2On()){const {lucky_id:_,...rest}=a;return e.propose(ctx,rest)}
  xpRuntime().lucky.check(ctx.accountId,a.lucky_id);
  const out=await e.propose(ctx,a);
  xpRuntime().lucky.link(ctx.accountId,a.lucky_id,out.proposal_id);
  return out;
-})));
-app.post('/proposals/skeet',trade('skeet_propose',basketCard((e,ctx,a)=>e.skeet(ctx,a))));
-app.post('/proposals/:id/quote',trade(null,basketCard((e,ctx,_a,q)=>{const a=inputs.yeet_quote.safeParse({...q.body,proposal_id:q.params.id});if(!a.success)throw Object.assign(Error('INVALID_ARGUMENT'),{name:'TradeError',code:'INVALID_ARGUMENT'});return e.quote(ctx,a.data)})));
+}))));
+app.post('/proposals/skeet',trade('skeet_propose',coinCheck(basketCard((e,ctx,a)=>e.skeet(ctx,a)))));
+app.post('/proposals/:id/quote',trade(null,coinCheck(basketCard((e,ctx,_a,q)=>{const a=inputs.yeet_quote.safeParse({...q.body,proposal_id:q.params.id});if(!a.success)throw Object.assign(Error('INVALID_ARGUMENT'),{name:'TradeError',code:'INVALID_ARGUMENT'});return e.quote(ctx,a.data)}))));
 app.post('/trades',trade('execute_trade',hintOnly((e,ctx,a)=>e.execute(ctx,a))));
 // submit_trade_signature: bytes the person's own wallet signed for one leg (pipeline.submit checks and sponsors them).
 // A trade an agent prepared for the person (owner account mode) takes its signature on the agent route only.

@@ -1,0 +1,47 @@
+{
+ "data": [
+  {
+   "attributes": {
+    "block_timestamp": "2026-12-15T09:54:43Z",
+    "kind": "buy",
+    "volume_in_usd": "0.0500328927614606324980881595326019746660127945745",
+    "is_anomalous": false
+   }
+  },
+  {
+   "attributes": {
+    "block_timestamp": "2026-12-15T09:54:43Z",
+    "kind": "buy",
+    "volume_in_usd": "0.0500849113935199789330480102729305559126746766",
+    "is_anomalous": false
+   }
+  },
+  {
+   "attributes": {
+    "block_timestamp": "2026-12-15T09:54:37Z",
+    "kind": "buy",
+    "volume_in_usd": "0.04074178015643287180618877934984153813282337275078",
+    "is_anomalous": false
+   }
+  },
+  {
+   "attributes": {
+    "block_timestamp": "2026-12-15T09:54:37Z",
+    "kind": "buy",
+    "volume_in_usd": "0.040775255485844677357160598528295338",
+    "is_anomalous": false
+   }
+  },
+  {
+   "attributes": {
+    "block_timestamp": "2026-12-15T09:54:36Z",
+    "kind": "sell",
+    "volume_in_usd": "0.632792806734060865289341750904221724859543272079624",
+    "is_anomalous": false
+   }
+  }
+ ],
+ "meta": {
+  "next_cursor": "eyJidCI6IjIwMjYtMTItMTVUMDk6MjU6MjAuMDAwMDAwMDAwWiIsImJuIjo0ODE3NTY4MTMsInR4IjoiNGJQS3R5SnM3WlRIbUVwOGRUSlZvdFFvS2lYdXFaSGFqY1o1dlNnR0JhSHRkWkJnNUI1cVB1NW81ZG9aWHhUWG9pOFUxZXc0M3BFTjJzRGlGWDE0SmJ1WSIsImxpIjoxMywid2YiOjE3OTcyNDIxMDIsImZwIjoiNzEyN2MyYWNmYWFlMmQ0ZjQwYzc1ODAyNTYyNWUyMzdlMzg2NWQwYWM1YWE2MTU4MTE5Y2RmNDFmYzdiZjY2MCIsImlhdCI6MTc5NzMyODUwMn0"
+ }
+}

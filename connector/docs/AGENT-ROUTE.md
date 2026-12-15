@@ -50,6 +50,7 @@ The person's account must be on the ledger route (`YEET_ROUTE=ledger`, or listed
 | `agent_trade_status` | `{trade_id}`: the trade's status and what it received. |
 | `agent_positions` | USDC, the held coins with their USD value, the last 5 trades and what is left of today's limit. |
 | `agent_return_budget` | The unsigned transfer of one token (USDC first) of the balance to the owner's ledger account. `remaining_tokens` says whether to call it again. |
+| `agent_check` | Only with `YEET_COINGECKO_CHECKS=on` (docs/COINGECKO-CHECKS.md). `{query \| trending \| quote_id}`: CoinGecko's onchain data on a token, the trending Solana pools or one of the agent's quotes. Read only. |
 
 `account` selector (owner account mode). `agent_quote`, `agent_prepare_trade`, `agent_submit_signature`, `agent_trade_status`, `agent_balance` and `agent_positions` take an optional `account: "agent" | "owner"`. The default `"agent"` is the route as described above. `agent_return_budget` takes it only to refuse `"owner"`. No tool takes an account id: the account is always the token's subject. Any other value fails the tool's schema, and core refuses it with `INVALID_ARGUMENT`.
 
